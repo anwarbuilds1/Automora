@@ -1,0 +1,40 @@
+{
+  "name": "automora",
+  "version": "0.1.0-alpha",
+  "description": "Automora: The Operating System for Industrial Businesses (Enterprise B2B SaaS)",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "lint": "eslint src/ scripts/ --ext .ts,.tsx,.js",
+    "lint:strict": "eslint src/ scripts/ --ext .ts,.tsx,.js",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
+    "typecheck": "tsc --noEmit",
+    "check-size": "node scripts/check-file-sizes.js",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "migration:create": "echo 'ORM migration generator to be initialized in Phase 1'",
+    "migration:up": "echo 'ORM migration runner to be initialized in Phase 1'",
+    "migration:down": "echo 'ORM rollback runner to be initialized in Phase 1'"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@typescript-eslint/eslint-plugin": "^8.72.2",
+    "@typescript-eslint/parser": "^8.72.2",
+    "eslint": "^8.57.1",
+    "prettier": "^3.3.3",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  }
+}

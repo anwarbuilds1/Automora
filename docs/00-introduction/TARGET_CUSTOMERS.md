@@ -1,0 +1,48 @@
+# Target Customers & Buyer Personas
+
+## 1. Primary Target Customer Profiles
+
+Automora targets small to mid-sized (SMB) and lower mid-market industrial automation enterprises, typically ranging from 10 to 500 employees and \$2M to \$100M in annual revenue.
+
+| Customer Tier                          | Characteristics                                                                           | Typical Headcount | Primary Needs                                                                           |
+| :------------------------------------- | :---------------------------------------------------------------------------------------- | :---------------- | :-------------------------------------------------------------------------------------- |
+| **Tier 1: Boutique Integrator**        | Fast-growing, specialized niche (e.g. food & beverage packaging, water treatment).        | 10 – 35           | Speed of quotation, professional PDF outputs, centralized customer tracking.            |
+| **Tier 2: Mid-Size Engineering Firm**  | Multi-discipline (automation, instrumentation, panel shop, site commissioning).           | 35 – 150          | Margin protection, multi-level approvals, revision management, inventory/BOM sync.      |
+| **Tier 3: Enterprise Regional Leader** | Multi-branch operations, multi-currency bids, dedicated estimation and procurement teams. | 150 – 500+        | Advanced role hierarchies, ERP integration, SLA tracking, executive pipeline analytics. |
+
+---
+
+## 2. Key Buyer & User Personas
+
+### 2.1 Managing Director / Founder / Business Owner
+
+- **Primary Goal:** Profitable revenue growth, business sustainability, cash flow health.
+- **Pain Point:** Lack of visibility into project margins until months after the project begins; losing deals due to slow quotation turnaround.
+- **Automora Value:** Executive dashboard showing quotation pipeline, win/loss conversion rates, and gross margin protection alerts.
+
+### 2.2 Sales Manager / Senior Sales Engineer
+
+- **Primary Goal:** Hit quarterly revenue targets, track customer interactions, close bids.
+- **Pain Point:** Spending 60% of work hours building spreadsheets, manually formatting Word/PDF proposals, chasing managers for discount approvals.
+- **Automora Value:** 10x faster quotation generation, automatic approval routing, automated customer follow-up alerts, instant revision diffs.
+
+### 2.3 Estimation Engineer / Solutions Architect
+
+- **Primary Goal:** Accurate technical sizing, accurate hardware/software cost rollup.
+- **Pain Point:** Tracking volatile manufacturer component prices; copy-paste errors across Excel templates resulting in missed line items.
+- **Automora Value:** Centralized component master library, standardized BOM templates (PLC racks, remote I/O, control panels), automated costing calculations.
+
+### 2.4 Operations / Project Manager
+
+- **Primary Goal:** On-time project delivery within estimated budget.
+- **Pain Point:** Disconnect between what the sales team promised the client and what engineering must deliver.
+- **Automora Value:** One-click conversion of approved quotation into a baseline project BOM and work breakdown structure (WBS).
+
+---
+
+## 3. Reference Partner Context: AZtec Automation Solutions
+
+- **Status:** Initial reference partner and design co-innovator.
+- **Operational Profile:** Industrial automation system integrator and panel manufacturer.
+- **Role in Product Development:** Providing actual workflow observation, sample quotation formats, typical approval matrices, and user testing feedback.
+- **Governance Mandate:** The Automora architecture must treat AZtec as Tenant #1. AZtec-specific business logic must be modeled as configurable organization parameters, guaranteeing that the platform remains fully generic for all other industry players.
