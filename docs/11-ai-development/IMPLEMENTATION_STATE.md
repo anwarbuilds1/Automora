@@ -1,8 +1,8 @@
 # Current Implementation State: Automora
 
 **Last Updated:** 2026-11-14  
-**Current Phase:** Phase 3 Step 2 — Quotation Core & Financial Calculation Engine (Conditions Closed: FULL PASS)  
-**Target Milestone:** v0.3.0-alpha  
+**Current Phase:** Phase 4 Planning — Approval Matrix Engine Implementation Plan (Completed: Ready for Step 2A.1 Authorization)  
+**Target Milestone:** v0.4.0-alpha  
 **Repository Health:** Clean Baseline, Quality Gates Active, 159/159 Integration & Unit Tests Passing across 39 Test Suites
 
 ---
@@ -26,6 +26,13 @@
 - [x] Phase 3 Step 2 Remediation Report completed & verified (`docs/audits/PHASE_3_STEP_2_REMEDIATION_REPORT.md`).
 - [x] Phase 3 Step 2 Adversarial Re-Audit completed (`docs/audits/PHASE_3_STEP_2_ADVERSARIAL_REAUDIT.md`).
 - [x] Phase 3 Step 2 Condition Closure Report completed & verified (`docs/audits/PHASE_3_STEP_2_CONDITION_CLOSURE.md`).
+- [x] Phase 4 Step 0 Existing System Audit & Dependency Analysis completed (`docs/audits/PHASE_4_STEP_0_EXISTING_SYSTEM_AUDIT.md`).
+- [x] Phase 4 Step 1 Approval Matrix Engine Architecture & Domain Design completed (`docs/audits/PHASE_4_STEP_1_DESIGN_REVIEW.md`).
+- [x] Phase 4 Step 1.1 Design Corrections & Adversarial Architecture Review completed (`docs/audits/PHASE_4_STEP_1_1_ADVERSARIAL_DESIGN_REVIEW.md`).
+- [x] Phase 4 Step 1.2 Final Database Trust Boundary & Approval Integrity Review completed (`docs/audits/PHASE_4_STEP_1_2_TRUST_BOUNDARY_REVIEW.md`).
+- [x] Phase 4 Comprehensive Implementation Plan corrected & updated (`docs/audits/PHASE_4_IMPLEMENTATION_PLAN.md`).
+- [x] Phase 4 Implementation Plan Adversarial Re-Review completed (`docs/audits/PHASE_4_PLAN_ADVERSARIAL_REVIEW.md`).
+- [x] Phase 4 Finalizer Isolation & Identity Trust-Boundary Review completed (`docs/audits/PHASE_4_FINAL_TRUST_BOUNDARY_REVIEW.md`).
 - [x] Root Governance Manifests established:
   - `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `LICENSE`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`.
 - [x] Automated CI/CD workflow created: `.github/workflows/ci.yml`.
@@ -133,15 +140,24 @@ All quality checks execute cleanly without shell masking:
 
 ---
 
-## 4. Next Immediate Steps (Phase 3 Step 2 Completed: FULL PASS)
+## 4. Current Milestone: Phase 4 Implementation Plan & Adversarial Review Completed (Awaiting Step 2A.1 Authorization)
 
-The Phase 3 Step 2 outstanding conditions have been fully remediated and verified with an unconditional verdict of **FULL PASS**:
+The corrected and hardened implementation plan for Phase 4 has been documented in `docs/audits/PHASE_4_IMPLEMENTATION_PLAN.md`, and independently audited in `docs/audits/PHASE_4_PLAN_ADVERSARIAL_REVIEW.md`.
 
-1. **Both Conditions Resolved:**
-   - Condition 1 (Zero-value quotations): Allowed zero-dollar proposals with valid base items into approval lifecycle while rejecting negative totals.
-   - Condition 2 (Zero-revenue margin): Replaced misleading `-100.00%` sentinel with `null`, preserved absolute profit/loss, and prevented downstream report errors.
+1. **Plan Specifications & Step Breakdown (11 Independent Steps):**
+   - Step 2A.1: Approval Schema Foundation (9 tables, initial DDL).
+   - Step 2A.2: Tenant Isolation, Composite Foreign Keys & RLS (`FORCE ROW LEVEL SECURITY`).
+   - Step 2A.3: Immutable Policy Versions & Decision Records (Kernel triggers & functions).
+   - Step 2A.4: Trusted Approval-Finalization Boundary (`fn_finalize_quotation_approval`, role privilege segregation, `trg_protect_quotation_approval_transition`).
+   - Step 2A.5: Migration Rollback & Adversarial Database Verification (Bidirectional test & RLS suite).
+   - Step 2B: Approval Domain & Deterministic Policy Evaluator (Pure functional `RULE_COMPOSITE_UNION`).
+   - Step 2C: Canonical Quotation Digest & Cryptographic Signing (RFC 8785 JCS, Managed KMS ECDSA P-256 signer, verifier & revocation registry).
+   - Step 2D: Workflow Orchestration & Concurrency (`SELECT ... FOR UPDATE`, quorums & delegation).
+   - Step 2E: Quotation Lifecycle Integration (`IApprovalModule` and `IQuotationModule` handshake, permanent revision lock on rejection).
+   - Step 2F: API, Authorization & Notifications (REST controllers, Zod DTOs, idempotency & transactional outbox).
+   - Step 2G: Final Adversarial Security & Regression Verification (Full reproduction of all 15 attack scenarios).
 2. **Quality Gates Active:** All quality gates pass cleanly (`check-size` $\le 250$ LOC across 231 source files, `lint`, `typecheck`, `format:check`, `test` with 159 tests in 39 suites, `build`).
 3. **Database Migrations:** Migrations 001 through 010 applied and fully reversible.
-4. **All Documentation Synchronized:** Condition closure documented in `docs/audits/PHASE_3_STEP_2_CONDITION_CLOSURE.md`.
+4. **Implementation Boundary:** This milestone is strictly planning and documentation. Explicitly **no application source code, database migrations, APIs, or UI** have been implemented.
 
-**Upcoming Step:** Stop and wait for human review and sign-off before proceeding to Phase 4 (Approval Matrix Engine & Workflow).
+**Upcoming Step:** Await explicit human review and authorization before beginning Step 2A.1 (Approval Schema Foundation).
