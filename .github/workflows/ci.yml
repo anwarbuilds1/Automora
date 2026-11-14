@@ -66,6 +66,20 @@ jobs:
   test:
     name: Unit & Integration Tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -83,7 +97,23 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile || pnpm install
 
+      - name: Setup Test Database & Non-Superuser Role
+        env:
+          PGPASSWORD: postgrespassword
+        run: |
+          psql -h localhost -U postgres -d postgres -c "CREATE ROLE automora_app WITH LOGIN PASSWORD 'automora_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;"
+          psql -h localhost -U postgres -d postgres -c "CREATE DATABASE automora_test OWNER automora_app;"
+          psql -h localhost -U postgres -d automora_test -c "ALTER SCHEMA public OWNER TO automora_app;"
+          psql -h localhost -U postgres -d automora_test -c "GRANT ALL ON SCHEMA public TO automora_app;"
+
+      - name: Apply Database Migrations
+        env:
+          DATABASE_URL: postgresql://automora_app:automora_pass@localhost:5432/automora_test
+        run: pnpm migration:up
+
       - name: Execute Test Suite
+        env:
+          DATABASE_TEST_URL: postgresql://automora_app:automora_pass@localhost:5432/automora_test
         run: pnpm test
 
   security-audit:
