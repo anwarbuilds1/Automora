@@ -4,18 +4,21 @@
 
 ```mermaid
 flowchart TD
-    REQ["Incoming API Request"] --> MW["Tenant Resolution Middleware"]
-    MW --> EXT["Extract Tenant ID from JWT Claims"]
-    EXT --> CHK{"Does Organization Exist & Active?"}
-    CHK -- "No" --> ERR["HTTP 401 / 403 Invalid Tenant"]
-    CHK -- "Yes" --> CTX["Create Async TenantContext (org_id)"]
-    CTX --> POOL["Acquire Connection from DB Pool"]
-    POOL --> SET["Execute: SET LOCAL app.current_tenant_id = org_id"]
-    SET --> SQL["Execute Application SQL Query"]
-    SQL --> RLS{"PostgreSQL Row-Level Security (RLS)"}
+    REQ["Incoming API Request"] --> AG["AuthGuard (Bearer JWT Verification)"]
+    AG --> TC["TenantContextMiddleware (Extracts x-organization-id)"]
+    TC --> MEM{"Verify Active Membership in Tenant"}
+    MEM -- "Not Member / Inactive" --> ERR["HTTP 403 Forbidden Access"]
+    MEM -- "Active Member" --> CTX["Attach TenantContext (org_id, roles, perms)"]
+    CTX --> POOL["Acquire Connection from PG Pool"]
+    POOL --> TX["BEGIN Transaction"]
+    TX --> SET["SELECT set_config('app.current_tenant_id', org_id, true)"]
+    SET --> SQL["Execute Query / Domain Mutation"]
+    SQL --> RLS{"PostgreSQL Kernel RLS (FORCE ROW LEVEL SECURITY)"}
     RLS -->|"Matches current_tenant_id"| DATA["Return Tenant Data Rows"]
-    RLS -->|"Does NOT match"| HIDE["Omit / Hide Foreign Rows"]
-    DATA --> RES["Send Response to Client"]
+    RLS -->|"Does NOT match"| HIDE["Conceal Foreign Rows (0 rows returned)"]
+    DATA --> CM["COMMIT Transaction"]
+    CM --> FIN["finally: RESET ALL; connection.release()"]
+    FIN --> RES["Send Response to Client"]
 ```
 
 ---
@@ -27,26 +30,38 @@ Automora utilizes a **Pooled Multi-Tenant Database Architecture with Discriminat
 ### Rationale
 
 - **Resource Efficiency:** Avoids the massive operational and financial overhead of running separate database instances for hundreds of small-to-midsize industrial businesses.
-- **Hardware Density:** Easy pooling and automatic scaling.
-- **Bulletproof Isolation:** PostgreSQL RLS operates at the database kernel level. Even if an application query accidentally omits `WHERE organization_id = ...`, PostgreSQL will refuse to return or mutate rows belonging to another tenant.
+- **Hardware Density:** Efficient connection pooling and resource sharing.
+- **Kernel-Level Isolation:** PostgreSQL RLS operates at the database kernel level. Even if an application query accidentally omits `WHERE organization_id = ...`, PostgreSQL refuses to return, modify, or delete rows belonging to another tenant.
 
 ---
 
-## 3. Row-Level Security (RLS) Implementation
+## 3. Verified Row-Level Security (RLS) Implementation (Phase 1)
 
-Every table in Automora (except system global reference tables) contains an `organization_id` column:
+Every tenant-scoped table contains `organization_id UUID NOT NULL` (except root `organizations` where `id` is the tenant key):
 
 ```sql
 -- 1. Enable RLS on the table
-ALTER TABLE quotations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE organization_memberships ENABLE ROW LEVEL SECURITY;
 
--- 2. Create the tenant isolation policy
-CREATE POLICY quotation_tenant_isolation_policy ON quotations
+-- 2. Force RLS for all roles including table owner
+ALTER TABLE organization_memberships FORCE ROW LEVEL SECURITY;
+
+-- 3. Create the tenant isolation policy
+CREATE POLICY memberships_tenant_isolation ON organization_memberships
     FOR ALL
-    USING (organization_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid);
+    USING (organization_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid)
+    WITH CHECK (organization_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid);
 ```
 
-### Safety Rules for Engineers and AI Agents
+### Critical RLS Invariants Verified by Automated Integration Tests
 
-1. **Never Bypass RLS:** Application database connections must never connect as PostgreSQL `superuser` (which bypasses RLS). A dedicated least-privilege `automora_app` role is used.
-2. **Explicit Filtering in Application Code:** Even though RLS enforces isolation at the database level, application services must still explicitly include `organization_id` in queries for index optimization and defense-in-depth.
+In `src/modules/organization/__tests__/tenant-isolation.test.ts`, the following 8 isolation proofs are verified against a live PostgreSQL 18.6 instance:
+
+1. **Read Isolation:** Tenant A cannot read Tenant B records (returns 0 rows).
+2. **Update Isolation:** Tenant A cannot update Tenant B records (`rowCount = 0`).
+3. **Delete Isolation:** Tenant A cannot delete Tenant B records (`rowCount = 0`).
+4. **Fail-Safe on Missing Context:** If `app.current_tenant_id` is missing/empty, tenant tables return 0 rows rather than leaking records.
+5. **Fail-Safe on Invalid Context:** Malformed UUIDs are rejected with `ValidationError`; non-existent UUIDs return 0 rows.
+6. **Connection Pool Reuse Safety:** `runInTenantTransaction` executes `RESET ALL` in its `finally` block before releasing clients back to the pool. A reused connection retains zero residual session state.
+7. **Membership Enforcement:** `TenantContextMiddleware` checks `organization_memberships` for an `ACTIVE` status before permitting requests. Unauthorized users receive `HTTP 403 Forbidden`.
+8. **Owner Non-Bypass (`FORCE ROW LEVEL SECURITY`):** Verified via `pg_class.relforcerowsecurity = true` that even the `automora_app` application role is subject to RLS policies.

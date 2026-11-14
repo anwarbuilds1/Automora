@@ -17,7 +17,7 @@
   },
   "overrides": [
     {
-      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "files": ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],
       "parser": "@typescript-eslint/parser",
       "plugins": ["@typescript-eslint"],
       "rules": {
@@ -41,7 +41,7 @@
       }
     },
     {
-      "files": ["scripts/**/*.js"],
+      "files": ["scripts/**/*.js", "scripts/**/*.ts"],
       "rules": {
         "no-console": "off",
         "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }]

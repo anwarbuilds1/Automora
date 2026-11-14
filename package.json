@@ -20,12 +20,14 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "migration:create": "echo 'ORM migration generator to be initialized in Phase 1'",
-    "migration:up": "echo 'ORM migration runner to be initialized in Phase 1'",
-    "migration:down": "echo 'ORM rollback runner to be initialized in Phase 1'"
+    "migration:up": "tsx scripts/migrate.ts up",
+    "migration:down": "tsx scripts/migrate.ts down",
+    "migration:status": "tsx scripts/migrate.ts status"
   },
   "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20.17.0",
+    "@types/pg": "^8.23.1",
     "@typescript-eslint/eslint-plugin": "^8.72.2",
     "@typescript-eslint/parser": "^8.72.2",
     "eslint": "^8.57.1",
@@ -35,6 +37,9 @@
     "vitest": "^2.1.4"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
     "zod": "^3.23.8"
   }
 }
