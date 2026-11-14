@@ -3,18 +3,24 @@
  *
  * Core Application Entry Point
  * Architecture: Modular Monolith
- *
- * Note: Feature modules are located under `src/modules/`.
- * Shared utilities and domain primitives are located under `src/shared/`.
  */
 
 export const APPLICATION_METADATA = {
   name: 'Automora',
-  version: '0.1.0-alpha',
+  version: '0.3.0-alpha',
   description: 'Enterprise B2B SaaS for Industrial Automation Companies',
-  status: 'Governance & Documentation Phase',
+  status: 'Phase 3 Step 2: Quotation Core & Financial Calculation Engine Complete',
 } as const;
 
 export function getApplicationInfo(): typeof APPLICATION_METADATA {
   return APPLICATION_METADATA;
 }
+
+export * from './shared/errors';
+export * from './shared/infrastructure/database';
+export * from './modules/organization';
+export * from './modules/crm';
+export * from './modules/enquiries';
+export * from './modules/catalog';
+export * from './modules/suppliers';
+export * from './modules/quotations';
