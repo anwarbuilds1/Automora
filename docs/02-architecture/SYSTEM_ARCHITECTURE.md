@@ -2,16 +2,17 @@
 
 ## 1. Architectural Philosophy: The Modular Monolith
 
-Automora is architected as a **Modular Monolith**.
+Automora is architected as a **Modular Monolith** deployed to a global serverless edge topology ([ADR-0010](../10-decisions/adr/ADR-0010-technology-stack-and-deployment-architecture.md)).
 
-Rather than adopting microservices—which introduce distributed transaction complexity, network serialization latency, independent CI/CD overhead, and severe operational friction for early-stage B2B SaaS—Automora enforces strict logical modular boundaries within a single unified deployment artifact.
+Rather than adopting microservices—which introduce distributed transaction complexity, network serialization latency, independent CI/CD overhead, and severe operational friction for early-stage B2B SaaS—Automora enforces strict logical modular boundaries within a unified, edge-deployed application artifact.
 
 ### Core Architectural Qualities
 
 1. **Maintainability:** Shared TypeScript types across domain boundaries, single repository.
 2. **Strict Encapsulation:** Modules own their data and expose only explicit public API contracts.
 3. **Decoupled Communication:** Cross-module coordination is handled via explicit application interfaces and an in-process typed event bus.
-4. **Future-Proofing:** Because boundaries are clean, any individual module (such as the PDF Generator or Quotation Engine) can be extracted into an independent microservice in the future if scale demands it, without rewriting business logic.
+4. **Edge Delivery & Latency Optimization:** Client assets delivered from Cloudflare Pages CDN edge; backend APIs executed across Cloudflare Workers edge nodes.
+5. **Future-Proofing:** Because boundaries are clean, any individual module (such as the PDF Generator or Quotation Engine) can be extracted into an independent microservice in the future if scale demands it, without rewriting business logic.
 
 ---
 
@@ -34,7 +35,7 @@ flowchart TD
         EMAIL["Corporate Email / SMTP"]
         WHATSAPP["WhatsApp Business API"]
         SUPPLIERS["Vendor Component Portals"]
-        STORAGE["Cloud Object Storage (S3/GCS)"]
+        STORAGE["Cloud Object Storage (Cloudflare R2 / S3)"]
         ERP["Client ERP (SAP / Tally / Zoho)"]
     end
 
@@ -56,12 +57,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph ClientTier["Presentation Tier (Web Client)"]
-        SPA["React / Next.js SPA Web App"]
+    subgraph ClientTier["Presentation Tier (Cloudflare Pages)"]
+        SPA["Vite + React + TypeScript SPA Web App"]
     end
 
-    subgraph BackendTier["Application Tier (Modular Monolith)"]
-        API["API & Controller Layer (REST / JSON)"]
+    subgraph BackendTier["Application Tier (Cloudflare Workers)"]
+        API["Express.js API Layer (REST / JSON with nodejs_compat)"]
         AUTH_MW["Tenant & Auth Middleware"]
 
         subgraph Modules["Domain Modules"]
@@ -73,13 +74,16 @@ flowchart TD
         end
 
         EVENT_BUS["In-Process Typed Event Bus"]
-        PDF_SVC["Headless PDF Engine"]
+        PDF_SVC["Headless PDF Engine Client"]
+    end
+
+    subgraph EdgeRoutingTier["Edge Data Routing Tier (Unresolved: Supabase Supavisor vs Cloudflare Hyperdrive)"]
+        HYPERDRIVE["Cloudflare Hyperdrive OR Supabase Supavisor<br/>(Transaction-Mode Pooling, Port 6543)"]
     end
 
     subgraph DataTier["Data & Persistence Tier"]
-        DB[(PostgreSQL 16+ with RLS)]
-        REDIS[(Redis Cache & Job Queue)]
-        S3[(Object Storage)]
+        DB[(Supabase Managed PostgreSQL 16+ with RLS)]
+        STORAGE[(Cloudflare R2 Object Storage)]
     end
 
     SPA -->|"HTTPS / REST / JWT"| API
@@ -97,15 +101,15 @@ flowchart TD
     EVENT_BUS --> ORD_MOD
 
     QUO_MOD --> PDF_SVC
-    PDF_SVC --> S3
+    PDF_SVC --> STORAGE
 
-    CRM_MOD --> DB
-    ENQ_MOD --> DB
-    QUO_MOD --> DB
-    APP_MOD --> DB
-    ORD_MOD --> DB
+    CRM_MOD --> HYPERDRIVE
+    ENQ_MOD --> HYPERDRIVE
+    QUO_MOD --> HYPERDRIVE
+    APP_MOD --> HYPERDRIVE
+    ORD_MOD --> HYPERDRIVE
 
-    EVENT_BUS -.-> REDIS
+    HYPERDRIVE -->|"PostgreSQL Wire Protocol"| DB
 ```
 
 ---
@@ -127,7 +131,16 @@ Domain Layer (Business entities, value objects, domain services, domain events)
 Infrastructure Layer (Database repositories, external client adapters, ORM mappings)
 ```
 
-- **Domain:** Pure business rules. Zero dependencies on HTTP, database ORMs, or third-party SDKs.
+- **Domain:** Pure business rules. Zero dependencies on HTTP, database drivers, or third-party SDKs.
 - **Application:** Orchestrates use cases and coordinates domain objects.
 - **Infrastructure:** Implements repository interfaces defined in the domain/application layers.
 - **Presentation:** Translates external HTTP requests into application commands and formats responses.
+
+---
+
+## 5. Architectural References
+
+- [ADR-0001: Modular Monolith Architecture](../10-decisions/adr/ADR-0001-architecture-style.md)
+- [ADR-0002: PostgreSQL 16+ Relational Datastore](../10-decisions/adr/ADR-0002-database-selection.md)
+- [ADR-0003: Multi-Tenancy Strategy](../10-decisions/adr/ADR-0003-multi-tenancy-strategy.md)
+- [ADR-0010: Standardized Technology Stack & Serverless Edge Deployment](../10-decisions/adr/ADR-0010-technology-stack-and-deployment-architecture.md)

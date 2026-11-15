@@ -8,8 +8,8 @@ The following diagram illustrates how data flows through the modular monolith la
 sequenceDiagram
     autonumber
     actor User as Sales Engineer
-    participant Web as Web Client (Next.js SPA)
-    participant API as API Controller Layer
+    participant Web as Web Client (Vite + React SPA on Cloudflare Pages)
+    participant API as API Controller Layer (Express on Cloudflare Workers)
     participant App as Application Service
     participant Domain as Domain Model & Invariants
     participant Infra as Database Repository
