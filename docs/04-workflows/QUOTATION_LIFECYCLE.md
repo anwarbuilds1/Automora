@@ -7,7 +7,9 @@ stateDiagram-v2
     [*] --> Draft: Created from Enquiry (Rev 0)
     Draft --> UnderReview: Submitted for Commercial Approval
     UnderReview --> Approved: All Required Approvers Sign Off
-    UnderReview --> Draft: Rejected / Revision Requested by Approver
+    UnderReview --> Rejected: Approver Rejects / Requests Revision (Terminal for Rev)
+    Rejected --> Revised: User Branches New Revision
+    Revised --> Draft: New Revision Initialized (Rev N+1)
     Approved --> Sent: Dispatched to Client (PDF Generated)
     Sent --> Won: Purchase Order Received
     Sent --> Lost: Client Awarded Elsewhere / Cancelled
@@ -26,6 +28,7 @@ stateDiagram-v2
 | **`DRAFT`**        | Edit BOM, adjust markup, add line items, modify commercial terms. | Must have at least one line item and positive calculated cost.  |
 | **`UNDER_REVIEW`** | Read-only. Approvers can approve, reject, or comment.             | Margin calculation must be verified; locked against editing.    |
 | **`APPROVED`**     | Read-only. Ready for client PDF dispatch.                         | All required tiers in the approval matrix must be signed off.   |
+| **`REJECTED`**     | Read-only. Terminal for this revision number.                     | One or more required approvers rejected or requested revisions. |
 | **`SENT`**         | Client viewing, follow-up logging, revision creation.             | Immutable. Cannot alter items or prices.                        |
 | **`REVISED`**      | Terminal for this revision number.                                | Automatically branches into a new active revision (`Rev + 1`).  |
 | **`WON`**          | Locked. Ready for Sales Order conversion.                         | Verified against signed customer purchase order (PO).           |

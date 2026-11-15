@@ -64,7 +64,7 @@ flowchart TD
     G --> H["8. Output Conventional Commit Message"]
 ```
 
-1. **Read Core Context:** Read [AGENTS.md](file:///home/anwar/Workspace/personal/automora/AGENTS.md), [PROJECT_CONTEXT.md](file:///home/anwar/Workspace/personal/automora/docs/11-ai-development/PROJECT_CONTEXT.md), and [IMPLEMENTATION_STATE.md](file:///home/anwar/Workspace/personal/automora/docs/11-ai-development/IMPLEMENTATION_STATE.md).
+1. **Read Core Context:** Read [AGENTS.md](AGENTS.md), [PROJECT_CONTEXT.md](docs/11-ai-development/PROJECT_CONTEXT.md), and [IMPLEMENTATION_STATE.md](docs/11-ai-development/IMPLEMENTATION_STATE.md).
 2. **Grounding in Reality:** Inspect the repository files directly. **Never assume** previous chat conversations reflect current file state.
 3. **Plan Smallest Coherent Change:** Keep changes cohesive and minimal. Never bundle unrelated changes across modules.
 4. **Verify Quality Gates:**

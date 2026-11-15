@@ -7,9 +7,10 @@
 **Target Module:** `@/modules/approvals`  
 **Related Documents:**
 
-- [`APPROVAL_DOMAIN_DESIGN.md`](file:///home/anwar/Workspace/personal/automora/docs/04-domain/APPROVAL_DOMAIN_DESIGN.md)
-- [`APPROVAL_SECURITY_MODEL.md`](file:///home/anwar/Workspace/personal/automora/docs/08-security/APPROVAL_SECURITY_MODEL.md)
-- [`PHASE_4_IMPLEMENTATION_PLAN.md`](file:///home/anwar/Workspace/personal/automora/docs/audits/PHASE_4_IMPLEMENTATION_PLAN.md)
+- [`PHASE_4_FINAL_SECURITY_CONTRACT.md`](../audits/PHASE_4_FINAL_SECURITY_CONTRACT.md)
+- [`APPROVAL_DOMAIN_DESIGN.md`](../04-domain/APPROVAL_DOMAIN_DESIGN.md)
+- [`APPROVAL_SECURITY_MODEL.md`](../08-security/APPROVAL_SECURITY_MODEL.md)
+- [`PHASE_4_IMPLEMENTATION_PLAN.md`](../audits/PHASE_4_IMPLEMENTATION_PLAN.md)
 
 ---
 
@@ -153,6 +154,12 @@ Records an approver decision on an active stage instance.
     })
     .strict();
   ```
+- **Backend Decision Ingestion Flow (CRIT-02):**
+  Upon receiving this request, `automora-api-svc`:
+  1. Validates the caller's JWT bearer token, extracting `sub` (actor user ID), `org` (tenant ID), `jti` (token ID), and computes the SHA-256 hash of the bearer token signature.
+  2. Constructs an **Authenticated Decision Command Envelope** containing these cryptographic claims.
+  3. Dispatches the envelope over mTLS to the isolated `automora-finalizer-svc`.
+  4. The Finalizer executes the decision insert into `approval_decision_records` using its privileged `automora_approval_finalizer` database credentials, guaranteeing complete decision origin provenance.
 - **Response (200 OK):**
   ```json
   {

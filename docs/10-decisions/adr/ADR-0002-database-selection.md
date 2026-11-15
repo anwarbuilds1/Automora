@@ -32,5 +32,5 @@ We select **PostgreSQL 16+** as the primary relational database.
 
 ## References
 
-- [DATABASE_DESIGN.md](file:///home/anwar/Workspace/personal/automora/docs/05-database/DATABASE_DESIGN.md)
-- [MULTI_TENANCY.md](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/MULTI_TENANCY.md)
+- [DATABASE_DESIGN.md](../../05-database/DATABASE_DESIGN.md)
+- [MULTI_TENANCY.md](../../02-architecture/MULTI_TENANCY.md)

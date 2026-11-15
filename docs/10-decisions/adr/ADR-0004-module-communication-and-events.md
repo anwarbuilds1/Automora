@@ -32,5 +32,5 @@ We implement an **In-Process Strongly-Typed Event Bus**.
 
 ## References
 
-- [EVENT_DRIVEN_DESIGN.md](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/EVENT_DRIVEN_DESIGN.md)
-- [MODULE_BOUNDARIES.md](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/MODULE_BOUNDARIES.md)
+- [EVENT_DRIVEN_DESIGN.md](../../02-architecture/EVENT_DRIVEN_DESIGN.md)
+- [MODULE_BOUNDARIES.md](../../02-architecture/MODULE_BOUNDARIES.md)

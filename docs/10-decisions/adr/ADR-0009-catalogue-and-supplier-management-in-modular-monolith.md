@@ -54,6 +54,6 @@ All catalog and supplier tables enforce multi-tenancy with `organization_id` and
 
 ## References
 
-- [MODULE_BOUNDARIES.md](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/MODULE_BOUNDARIES.md)
-- [QUOTATION_DOMAIN_DESIGN.md](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/QUOTATION_DOMAIN_DESIGN.md)
-- [PHASE_3_ADVERSARIAL_REVIEW.md](file:///home/anwar/Workspace/personal/automora/docs/audits/PHASE_3_ADVERSARIAL_REVIEW.md)
+- [MODULE_BOUNDARIES.md](../../02-architecture/MODULE_BOUNDARIES.md)
+- [QUOTATION_DOMAIN_DESIGN.md](../../02-architecture/QUOTATION_DOMAIN_DESIGN.md)
+- [PHASE_3_ADVERSARIAL_REVIEW.md](../../audits/PHASE_3_ADVERSARIAL_REVIEW.md)

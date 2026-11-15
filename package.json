@@ -13,6 +13,7 @@
     "start": "node dist/index.js",
     "lint": "eslint src/ scripts/ --ext .ts,.tsx,.js",
     "lint:strict": "eslint src/ scripts/ --ext .ts,.tsx,.js",
+    "lint:links": "tsx scripts/validate-links.ts",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
     "typecheck": "tsc --noEmit",

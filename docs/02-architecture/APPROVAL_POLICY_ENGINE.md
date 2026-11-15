@@ -7,10 +7,11 @@
 **Target Module:** `@/modules/approvals`  
 **Related Documents:**
 
-- [`APPROVAL_DOMAIN_DESIGN.md`](file:///home/anwar/Workspace/personal/automora/docs/04-domain/APPROVAL_DOMAIN_DESIGN.md)
-- [`APPROVAL_WORKFLOW_SPEC.md`](file:///home/anwar/Workspace/personal/automora/docs/04-domain/APPROVAL_WORKFLOW_SPEC.md)
-- [`APPROVAL_SECURITY_MODEL.md`](file:///home/anwar/Workspace/personal/automora/docs/08-security/APPROVAL_SECURITY_MODEL.md)
-- [`PHASE_4_IMPLEMENTATION_PLAN.md`](file:///home/anwar/Workspace/personal/automora/docs/audits/PHASE_4_IMPLEMENTATION_PLAN.md)
+- [`PHASE_4_FINAL_SECURITY_CONTRACT.md`](../audits/PHASE_4_FINAL_SECURITY_CONTRACT.md)
+- [`APPROVAL_DOMAIN_DESIGN.md`](../04-domain/APPROVAL_DOMAIN_DESIGN.md)
+- [`APPROVAL_WORKFLOW_SPEC.md`](../04-domain/APPROVAL_WORKFLOW_SPEC.md)
+- [`APPROVAL_SECURITY_MODEL.md`](../08-security/APPROVAL_SECURITY_MODEL.md)
+- [`PHASE_4_IMPLEMENTATION_PLAN.md`](../audits/PHASE_4_IMPLEMENTATION_PLAN.md)
 
 ---
 

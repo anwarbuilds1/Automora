@@ -34,5 +34,5 @@ We adopt a **Shared Database with Discriminator Column (`organization_id`) and P
 
 ## References
 
-- [MULTI_TENANCY.md](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/MULTI_TENANCY.md)
-- [SECURITY.md](file:///home/anwar/Workspace/personal/automora/SECURITY.md)
+- [MULTI_TENANCY.md](../../02-architecture/MULTI_TENANCY.md)
+- [SECURITY.md](../../../SECURITY.md)

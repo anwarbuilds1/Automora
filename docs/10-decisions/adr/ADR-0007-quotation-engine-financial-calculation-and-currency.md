@@ -62,6 +62,6 @@ Financial calculation functions run strictly in memory within the tenant context
 
 ## References
 
-- [QUOTATION_CALCULATION_SPEC.md](file:///home/anwar/Workspace/personal/automora/docs/04-workflows/QUOTATION_CALCULATION_SPEC.md)
-- [ADR-0006-quotation-approval-and-revision-invariants.md](file:///home/anwar/Workspace/personal/automora/docs/10-decisions/adr/ADR-0006-quotation-approval-and-revision-invariants.md)
-- [PHASE_3_ADVERSARIAL_REVIEW.md](file:///home/anwar/Workspace/personal/automora/docs/audits/PHASE_3_ADVERSARIAL_REVIEW.md)
+- [QUOTATION_CALCULATION_SPEC.md](../../04-workflows/QUOTATION_CALCULATION_SPEC.md)
+- [ADR-0006-quotation-approval-and-revision-invariants.md](ADR-0006-quotation-approval-and-revision-invariants.md)
+- [PHASE_3_ADVERSARIAL_REVIEW.md](../../audits/PHASE_3_ADVERSARIAL_REVIEW.md)

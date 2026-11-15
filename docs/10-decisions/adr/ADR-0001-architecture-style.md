@@ -33,5 +33,5 @@ We will build Automora as a **Modular Monolith**.
 
 ## References
 
-- [SYSTEM_ARCHITECTURE.md](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/SYSTEM_ARCHITECTURE.md)
-- [MODULE_BOUNDARIES.md](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/MODULE_BOUNDARIES.md)
+- [SYSTEM_ARCHITECTURE.md](../../02-architecture/SYSTEM_ARCHITECTURE.md)
+- [MODULE_BOUNDARIES.md](../../02-architecture/MODULE_BOUNDARIES.md)

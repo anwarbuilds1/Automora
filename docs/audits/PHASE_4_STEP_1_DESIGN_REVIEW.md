@@ -18,12 +18,12 @@ The design defines `@/modules/approvals` as a standalone bounded context within 
 
 ### Suite of Architecture Artifacts Produced:
 
-1. **Domain Model:** [`APPROVAL_DOMAIN_DESIGN.md`](file:///home/anwar/Workspace/personal/automora/docs/04-domain/APPROVAL_DOMAIN_DESIGN.md)
-2. **Workflow Engine:** [`APPROVAL_WORKFLOW_SPEC.md`](file:///home/anwar/Workspace/personal/automora/docs/04-domain/APPROVAL_WORKFLOW_SPEC.md)
-3. **Policy Evaluator:** [`APPROVAL_POLICY_ENGINE.md`](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/APPROVAL_POLICY_ENGINE.md)
-4. **Security Architecture:** [`APPROVAL_SECURITY_MODEL.md`](file:///home/anwar/Workspace/personal/automora/docs/08-security/APPROVAL_SECURITY_MODEL.md)
-5. **Database Architecture:** [`APPROVAL_DATABASE_DESIGN.md`](file:///home/anwar/Workspace/personal/automora/docs/05-database/APPROVAL_DATABASE_DESIGN.md)
-6. **API Specification:** [`APPROVAL_API_DESIGN.md`](file:///home/anwar/Workspace/personal/automora/docs/03-api/APPROVAL_API_DESIGN.md)
+1. **Domain Model:** [`APPROVAL_DOMAIN_DESIGN.md`](../04-domain/APPROVAL_DOMAIN_DESIGN.md)
+2. **Workflow Engine:** [`APPROVAL_WORKFLOW_SPEC.md`](../04-domain/APPROVAL_WORKFLOW_SPEC.md)
+3. **Policy Evaluator:** [`APPROVAL_POLICY_ENGINE.md`](../02-architecture/APPROVAL_POLICY_ENGINE.md)
+4. **Security Architecture:** [`APPROVAL_SECURITY_MODEL.md`](../08-security/APPROVAL_SECURITY_MODEL.md)
+5. **Database Architecture:** [`APPROVAL_DATABASE_DESIGN.md`](../05-database/APPROVAL_DATABASE_DESIGN.md)
+6. **API Specification:** [`APPROVAL_API_DESIGN.md`](../03-api/APPROVAL_API_DESIGN.md)
 
 ---
 

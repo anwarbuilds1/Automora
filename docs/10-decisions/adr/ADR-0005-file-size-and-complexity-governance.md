@@ -32,5 +32,5 @@ We enforce a **strict limit of 250 lines of code (LOC)** per implementation sour
 
 ## References
 
-- [FILE_SIZE_AND_COMPLEXITY.md](file:///home/anwar/Workspace/personal/automora/docs/03-engineering/FILE_SIZE_AND_COMPLEXITY.md)
-- [AGENTS.md](file:///home/anwar/Workspace/personal/automora/AGENTS.md)
+- [FILE_SIZE_AND_COMPLEXITY.md](../../03-engineering/FILE_SIZE_AND_COMPLEXITY.md)
+- [AGENTS.md](../../../AGENTS.md)

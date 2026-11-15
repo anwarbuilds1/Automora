@@ -7,11 +7,12 @@
 **Target Module:** `@/modules/approvals`  
 **Related Documents:**
 
-- [`APPROVAL_POLICY_ENGINE.md`](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/APPROVAL_POLICY_ENGINE.md)
-- [`APPROVAL_WORKFLOW_SPEC.md`](file:///home/anwar/Workspace/personal/automora/docs/04-domain/APPROVAL_WORKFLOW_SPEC.md)
-- [`APPROVAL_SECURITY_MODEL.md`](file:///home/anwar/Workspace/personal/automora/docs/08-security/APPROVAL_SECURITY_MODEL.md)
-- [`APPROVAL_DATABASE_DESIGN.md`](file:///home/anwar/Workspace/personal/automora/docs/05-database/APPROVAL_DATABASE_DESIGN.md)
-- [`PHASE_4_IMPLEMENTATION_PLAN.md`](file:///home/anwar/Workspace/personal/automora/docs/audits/PHASE_4_IMPLEMENTATION_PLAN.md)
+- [`PHASE_4_FINAL_SECURITY_CONTRACT.md`](../audits/PHASE_4_FINAL_SECURITY_CONTRACT.md)
+- [`APPROVAL_POLICY_ENGINE.md`](../02-architecture/APPROVAL_POLICY_ENGINE.md)
+- [`APPROVAL_WORKFLOW_SPEC.md`](APPROVAL_WORKFLOW_SPEC.md)
+- [`APPROVAL_SECURITY_MODEL.md`](../08-security/APPROVAL_SECURITY_MODEL.md)
+- [`APPROVAL_DATABASE_DESIGN.md`](../05-database/APPROVAL_DATABASE_DESIGN.md)
+- [`PHASE_4_IMPLEMENTATION_PLAN.md`](../audits/PHASE_4_IMPLEMENTATION_PLAN.md)
 
 ---
 
@@ -152,6 +153,10 @@ classDiagram
         +UUID onBehalfOfUserId
         +DecisionOutcome outcome
         +String comments
+        +String authTokenJti
+        +String authSessionHash
+        +String idempotencyKey
+        +String provenanceSignature
         +DateTime recordedAt
     }
 

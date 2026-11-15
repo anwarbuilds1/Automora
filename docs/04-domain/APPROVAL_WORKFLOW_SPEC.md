@@ -7,10 +7,11 @@
 **Target Module:** `@/modules/approvals`  
 **Related Documents:**
 
-- [`APPROVAL_DOMAIN_DESIGN.md`](file:///home/anwar/Workspace/personal/automora/docs/04-domain/APPROVAL_DOMAIN_DESIGN.md)
-- [`APPROVAL_POLICY_ENGINE.md`](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/APPROVAL_POLICY_ENGINE.md)
-- [`APPROVAL_SECURITY_MODEL.md`](file:///home/anwar/Workspace/personal/automora/docs/08-security/APPROVAL_SECURITY_MODEL.md)
-- [`APPROVAL_DATABASE_DESIGN.md`](file:///home/anwar/Workspace/personal/automora/docs/05-database/APPROVAL_DATABASE_DESIGN.md)
+- [`PHASE_4_FINAL_SECURITY_CONTRACT.md`](../audits/PHASE_4_FINAL_SECURITY_CONTRACT.md)
+- [`APPROVAL_DOMAIN_DESIGN.md`](APPROVAL_DOMAIN_DESIGN.md)
+- [`APPROVAL_POLICY_ENGINE.md`](../02-architecture/APPROVAL_POLICY_ENGINE.md)
+- [`APPROVAL_SECURITY_MODEL.md`](../08-security/APPROVAL_SECURITY_MODEL.md)
+- [`APPROVAL_DATABASE_DESIGN.md`](../05-database/APPROVAL_DATABASE_DESIGN.md)
 
 ---
 
@@ -45,16 +46,21 @@ To guarantee serialization and completely prevent database deadlocks (`40P01`), 
 ```
 
 ```typescript
+/**
+ * Decision recording and quorum evaluation under strict pessimistic locks.
+ * Executed strictly by automora-finalizer-svc using the automora_approval_finalizer role
+ * in response to an Authenticated Decision Command Envelope over mTLS (CRIT-02).
+ */
 export async function recordApproverDecisionWithLock(
   client: PoolClient,
   tenantId: string,
   requestId: string,
   stageId: string,
-  decision: DecisionInput,
+  command: AuthenticatedDecisionCommand,
 ): Promise<DecisionResult> {
   // Step 1: Lock the parent approval request
   const reqRes = await client.query(
-    `SELECT quotation_version_id, status FROM approval_requests
+    `SELECT quotation_version_id, status FROM public.approval_requests
      WHERE id = $1 AND organization_id = $2 FOR UPDATE`,
     [requestId, tenantId],
   );
@@ -65,7 +71,7 @@ export async function recordApproverDecisionWithLock(
   // Step 2: Lock the target stage instance
   const stgRes = await client.query(
     `SELECT id, stage_order, status, quorum_rule, quorum_threshold
-     FROM approval_stage_instances
+     FROM public.approval_stage_instances
      WHERE id = $1 AND approval_request_id = $2 AND organization_id = $3
      FOR UPDATE`,
     [stageId, requestId, tenantId],
@@ -75,18 +81,23 @@ export async function recordApproverDecisionWithLock(
     throw new InvalidWorkflowStateError('Stage is not open for decisions.');
   }
 
-  // Step 3: Insert decision record (append-only)
+  // Step 3: Insert decision record with full session provenance (CRIT-02)
   await client.query(
-    `INSERT INTO approval_decision_records
-     (organization_id, stage_instance_id, actor_user_id, on_behalf_of_user_id, outcome, comments)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
+    `INSERT INTO public.approval_decision_records
+     (organization_id, stage_instance_id, actor_user_id, on_behalf_of_user_id, outcome, comments,
+      auth_token_jti, auth_session_hash, idempotency_key, provenance_signature)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       tenantId,
       stageId,
-      decision.actorId,
-      decision.onBehalfOfUserId,
-      decision.outcome,
-      decision.comments,
+      command.actorUserId,
+      command.onBehalfOfUserId,
+      command.outcome,
+      command.comments,
+      command.authTokenJti,
+      command.sessionSignatureHash,
+      command.idempotencyKey,
+      command.provenanceSignature,
     ],
   );
 
@@ -200,3 +211,56 @@ If an assigned approver leaves the organization or has their membership suspende
    - An `ORG_ADMIN` may reassign an overdue or inactive task via `POST /api/v1/approvals/requests/:reqId/reassign`.
    - **Strict Target Eligibility:** The reassignment API validates that the target user holds an `ACTIVE` membership and possesses the operational role required by the stage.
    - **Segregation of Duties Enforcement:** The API strictly rejects reassigning the task to the quotation submitter (`quotation_versions.created_by`).
+
+---
+
+## 7. Append-Only Workflow Event Stream & Replay Semantics
+
+### 7.1 Exhaustive Event Stream (22 State Transitions)
+
+As specified in [`PHASE_4_SECURITY_REVIEW_3.md`](../audits/PHASE_4_SECURITY_REVIEW_3.md), every approval lifecycle transition appends an immutable event to `public.approval_workflow_events`:
+
+1. `WORKFLOW_INITIALIZED`: Request created in `PENDING`; policy version resolved.
+2. `STAGE_ACTIVATED`: Stage instance transitions to `IN_PROGRESS`.
+3. `ASSIGNEE_ASSIGNED`: User or role bound to stage instance.
+4. `STEP_UP_CHALLENGED`: WebAuthn intent challenge issued for high-value quote.
+5. `STEP_UP_VERIFIED`: WebAuthn assertion cryptographically validated.
+6. `STEP_UP_EXPIRED`: WebAuthn challenge expired without verification.
+7. `DECISION_SUBMITTED`: Approver submits `APPROVED`, `REJECTED`, or `REVISION`.
+8. `STAGE_COMPLETED`: Stage quorum satisfied; stage marks `COMPLETED`.
+9. `QUORUM_SATISFIED`: All required stages completed successfully.
+10. `WORKFLOW_REJECTED`: Any stage fast-fails; workflow marks `REJECTED`.
+11. `REVISION_REQUESTED`: Approver requests revision; workflow locks version.
+12. `PROOF_SIGNING_REQUESTED`: Finalizer queues signing attempt (`status = 'PREPARED'`).
+13. `SIGNING_DISPATCHED`: Worker claims attempt lease and dispatches to KMS.
+14. `PROOF_SIGNING_SUCCEEDED`: KMS signature received and verified locally.
+15. `SIGNING_OUTCOME_UNKNOWN`: Network timeout / socket drop during KMS call.
+16. `SIGNING_FAILED_TERMINAL`: Non-retryable KMS error (key disabled / access denied).
+17. `SIGNING_RETRY_SCHEDULED`: Recovery worker schedules retry after lease expiration.
+18. `FINALIZATION_COMMITTED`: `fn_finalize` succeeds; version updated to `APPROVED`.
+19. `WORKFLOW_CANCELLED`: Admin or owner cancels pending approval request.
+20. `TASK_REASSIGNED`: Admin reassigns overdue task to another eligible user.
+21. `RECOVERY_CLAIMED`: Sweeper claims stalled or timed-out signing attempt.
+22. `RECOVERY_RESOLVED`: Stalled workflow reconciled to `FINALIZED` or `SUPERSEDED`.
+
+### 7.2 Event Sequencing & Replay Projection
+
+- **Monotonic Sequence Numbers:** Every event for a given `aggregate_id` (`approval_request_id`) strictly increments `sequence_number` ($1, 2, 3\dots$).
+- **Linear State Projection:** Replaying events in order of `sequence_number ASC` deterministically reconstructs the state of `ApprovalRequest`, `StageInstances`, and `Decisions` at any point in history.
+
+---
+
+## 8. Financial Precision, FX Normalization & Boundary Semantics
+
+### 8.1 Alignment with Phase 3 Financial Engine (`QuotationMath`)
+
+All approval policy condition calculations strictly inherit the Phase 3 financial contract:
+
+- **Internal Precision:** 64-bit BigInt with scale 8 (`INTERNAL_FACTOR = 100000000n`, $10^8$).
+- **Rounding Algorithm:** Banker's Rounding Half-Even (`QuotationMath.roundHalfEven`).
+- **Currency Normalization:** Strictly uses `quotation_versions.exchange_rate` (frozen snapshot). Floating FX rates must never be queried during policy evaluation.
+- **Minor Units:** JPY (0 decimals), USD/EUR/INR (2 decimals), KWD/BHD (3 decimals).
+- **Exact Boundary Comparison Operators:**
+  - Margin floor: strict inequality ($\text{GrossMargin} < \text{Threshold}$). If margin is exactly 15.0000%, condition does not trigger.
+  - Discount ceiling: strict inequality ($\text{DiscountPercent} > \text{Threshold}$). If discount is exactly 10.0000%, condition does not trigger.
+- **Fail-Safe on Null Margin:** If `trueGrossMarginPercent` is `NULL` (zero revenue or gift quote), any policy rule specifying a gross margin floor MUST **fail-safe by evaluating to `TRIGGERED`**.

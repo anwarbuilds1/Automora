@@ -57,6 +57,6 @@ All revision rows and line-item rows carry `organization_id` and enforce `FORCE 
 
 ## References
 
-- [QUOTATION_REVISION_SPEC.md](file:///home/anwar/Workspace/personal/automora/docs/04-workflows/QUOTATION_REVISION_SPEC.md)
-- [ADR-0006-quotation-approval-and-revision-invariants.md](file:///home/anwar/Workspace/personal/automora/docs/10-decisions/adr/ADR-0006-quotation-approval-and-revision-invariants.md)
-- [PHASE_3_ADVERSARIAL_REVIEW.md](file:///home/anwar/Workspace/personal/automora/docs/audits/PHASE_3_ADVERSARIAL_REVIEW.md)
+- [QUOTATION_REVISION_SPEC.md](../../04-workflows/QUOTATION_REVISION_SPEC.md)
+- [ADR-0006-quotation-approval-and-revision-invariants.md](ADR-0006-quotation-approval-and-revision-invariants.md)
+- [PHASE_3_ADVERSARIAL_REVIEW.md](../../audits/PHASE_3_ADVERSARIAL_REVIEW.md)

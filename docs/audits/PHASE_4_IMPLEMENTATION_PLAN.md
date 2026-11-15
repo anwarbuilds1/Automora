@@ -35,23 +35,31 @@ To maintain intellectual honesty, all architectural elements are explicitly cate
 
 ### 2.2 Corrected & Authoritative Design Decisions (Phase 4 Standards)
 
+In strict accordance with [`PHASE_4_FINAL_SECURITY_CONTRACT.md`](PHASE_4_FINAL_SECURITY_CONTRACT.md):
+
 1. **CRIT-01 Trusted Database Finalization Boundary:**
-   - Ordinary application database role `automora_app` is blocked at the database kernel level by trigger `trg_protect_quotation_approval_transition` from directly updating `quotation_versions.status` to `APPROVED`.
-   - Transition to `APPROVED` can only occur through the privileged stored procedure `fn_finalize_quotation_approval` (`SECURITY DEFINER`, owned by `automora_schema_owner`), with execution granted strictly to the dedicated service role `automora_approval_finalizer`.
-2. **CRIT-02 Managed KMS Asymmetric Signing Architecture:**
+   - Ordinary application database role `automora_app` is blocked at the database kernel level by trigger `trg_protect_quotation_approval_transition` from directly updating `quotation_versions.status` to `APPROVED` (asserts `SESSION_USER = 'automora_approval_finalizer'`).
+   - Column-level privilege revocation: `REVOKE UPDATE (status, approval_proof_digest, approval_proof, approved_by, approved_at) ON public.quotation_versions FROM automora_app`.
+   - Transition to `APPROVED` can only occur through the privileged stored procedure `fn_finalize_quotation_approval` (`SECURITY DEFINER`, owned by `automora_schema_owner`, with safe `search_path = pg_catalog, public` omitting `pg_temp` and using schema-qualified object references).
+   - `automora_schema_owner` has **zero runtime finalization authority**; execute is granted strictly to the dedicated service role `automora_approval_finalizer`.
+2. **CRIT-02 Authentic Decision Provenance (Beyond Eligible Actor IDs):**
+   - Direct `INSERT, UPDATE, DELETE` on `approval_decision_records` is revoked from `automora_app`.
+   - Approver decisions are ingested as Authenticated Decision Command Envelopes over mTLS by `automora-finalizer-svc`, which validates tokens, quorums, and writes decision records using its privileged `automora_approval_finalizer` database role.
+   - Provenance columns (`auth_token_jti`, `auth_session_hash`, `idempotency_key`, `provenance_signature`) prove the authenticated origin of every decision.
+3. **CRIT-03 Constrained KMS Asymmetric Signing Architecture:**
    - Definitive selection: Managed KMS Asymmetric Cryptographic Signing (ECDSA P-256 with SHA-256, NIST P-256 / secp256r1) with non-exportable private keys in KMS HSM.
-   - Private key never leaves the KMS HSM boundary. Downstream verification runs offline using public keys.
-3. **CRIT-03 Trusted Actor Identity Binding:**
-   - Identity derived strictly from cryptographic JWT claims at API gateway. No caller-supplied actor IDs accepted in DTOs.
-   - Database session variables (`SET LOCAL app.current_user_id`) enforced by kernel triggers on `approval_decision_records`.
-4. **HIGH-01 RFC 8785 Canonical Content Digest Scheme:**
-   - Complete inclusion/exclusion matrix. Numeric precision derived from existing calculation contract: Currency/Costs (scale 4, `NUMERIC(15, 4)`), Quantities (scale 3, `NUMERIC(12, 3)`), Exchange Rates (scale 6, `NUMERIC(15, 6)`), Percentages (scale 2, `NUMERIC(5, 2)` or `null` if revenue = 0).
-5. **HIGH-02 Deterministic Policy Composition (`RULE_COMPOSITE_UNION`):**
-   - Single active policy version per tenant. All matching rules merge stages deterministically by global canonical stage keys (`TECHNICAL_REVIEW`, `COMMERCIAL_REVIEW`, `FINANCIAL_REVIEW`, `EXECUTIVE_REVIEW`), uniting assignees, enforcing the strictest quorum, and adopting the minimum SLA. Fail-closed default.
-6. **HIGH-03 Tenant Membership Integrity:**
-   - Strict active tenant membership check (`status = 'ACTIVE'`). Inactive/suspended approvers invalidated mid-flight with automatic escalation to fallback role (`ORG_ADMIN`).
+   - `automora-finalizer-svc` executes an independent pre-signing validation pipeline: recalculates RFC 8785 content digest, re-evaluates policy rules, asserts active memberships, and verifies submitter segregation of duties before calling `kms:Sign`.
+   - Immutable external audit correlation via AWS CloudTrail with Object Lock (WORM).
+4. **HIGH-01 Application Confidentiality vs Database Integrity Boundary:**
+   - Formally acknowledges that GUC-based RLS does not guarantee tenant confidentiality under raw SQL execution by `automora_app`. Tenant confidentiality is enforced at the application parameterization tier; approval integrity is enforced at the database kernel and KMS boundary.
+5. **HIGH-02 `SECURITY DEFINER` Hardening:**
+   - `pg_temp` is explicitly omitted from `search_path`. All table and sequence references must explicitly specify schema (`public.`, `pg_catalog.`).
+6. **HIGH-03 Key Revocation Policy:**
+   - Distinguishes routine annual retirement (pre-retirement signatures permanently valid) from emergency compromise revocation (`revokedAt` threshold). Fail-closed registry.
 7. **HIGH-04 Multi-Environment Rollback and Recovery:**
    - Disposable test rollback (clean teardown via `.down.sql`), development rollback (down migration + seed reset), and production recovery (expand-and-contract, feature flags, zero-downtime additive hotfix migrations; never run destructive down migrations in production).
+8. **HIGH-05 KMS Interoperability & Signature Verification:**
+   - Standardizes on ASN.1 DER-encoded signatures (`SEQUENCE { r INTEGER, s INTEGER }`). Does not assume RFC 6979 deterministic signatures (KMS uses TRNGs). Verification relies on mathematical curve validation via `crypto.verify()`.
 
 ### 2.3 Unresolved Questions & Explicit MVP Baselines
 
@@ -73,10 +81,12 @@ To maintain intellectual honesty, all architectural elements are explicitly cate
 |   |   (Public / Tenant Ingress) |                 |    (Isolated Internal Worker)      |   |
 |   |                             |                 |                                    |   |
 |   |   IAM: AutomoraApiAppRole   |                 |    IAM: AutomoraFinalizerRole      |   |
-|   |   KMS: NO PERMISSIONS       |  mTLS / gRPC    |    KMS: kms:Sign (NIST P-256)      |   |
+|   |   KMS: NO PERMISSIONS       |  mTLS Envelope  |    KMS: kms:Sign (NIST P-256)      |   |
 |   |                             | ──────────────> |                                    |   |
 |   |   DB Role: automora_app     |  Internal Only  |    DB Role:                        |   |
 |   |   (General CRUD Only)       |                 |    automora_approval_finalizer     |   |
+|   |   (NO INSERT on decisions!) |                 |    (Exclusive decision insert &    |   |
+|   |   (NO UPDATE on approved!)  |                 |     finalizer execution)           |   |
 |   +──────────────┬──────────────+                 +─────────────────┬──────────────────+   |
 |                  |                                                  |                      |
 +──────────────────┼──────────────────────────────────────────────────┼──────────────────────+
@@ -89,9 +99,13 @@ To maintain intellectual honesty, all architectural elements are explicitly cate
 |  [quotation_versions]                                                                      |
 |  Kernel Trigger: trg_protect_quotation_approval_transition                                 |
 |  --> Asserts SESSION_USER = 'automora_approval_finalizer' (Blocks automora_app)            |
+|  Column Privilege: REVOKE UPDATE (status, proof...) FROM automora_app                      |
+|                                                                                            |
+|  [approval_decision_records]                                                               |
+|  Privilege: REVOKE INSERT, UPDATE, DELETE FROM automora_app                                |
 |                                                                                            |
 |  [fn_finalize_quotation_approval] (SECURITY DEFINER, Owner: automora_schema_owner)         |
-|  --> search_path = pg_catalog, public, pg_temp; execute granted only to finalizer role     |
+|  --> search_path = pg_catalog, public (omits pg_temp); execute granted only to finalizer   |
 +────────────────────────────────────────────────────────────────────────────────────────────+
 ```
 
@@ -128,38 +142,47 @@ flowchart TD
 
 ### Step 2A.1: Approval Schema Foundation (Migration 011 Initial DDL)
 
-1. **Objective:** Create PostgreSQL migration 011 defining the 9 approval matrix engine tables with strict data types, primary keys, and partial unique indexes.
+1. **Objective:** Create PostgreSQL migration 011 defining the 14 approval matrix engine tables with strict data types, primary keys, and partial unique indexes, patch `quotation_versions` check constraint and rejection audit columns, and harden version immutability for `REJECTED` status.
 2. **Prerequisites:** Migrations 001–010 applied cleanly; PostgreSQL 16 container running.
 3. **Files to Create/Modify:**
    - `migrations/011_create_approval_matrix_schema.sql` (Initial DDL section)
    - `scripts/verify-011-ddl.ts` ($\le 250$ LOC)
 4. **Implementation Details:**
-   - Define tables: `approval_policies`, `approval_policy_versions`, `approval_rules`, `approval_stage_templates`, `approval_requests`, `approval_stage_instances`, `approval_stage_assignees`, `approval_decision_records`, `approval_delegations`.
+   - Define tables: `approval_policies`, `approval_policy_versions`, `approval_rules`, `approval_stage_templates`, `approval_requests`, `approval_stage_instances`, `approval_stage_assignees`, `approval_decision_records`, `approval_delegations`, `approval_signing_attempts` (durable 7-state signing ledger), `approval_workflow_events` (append-only 22-event recovery/reassignment log), `approval_step_up_challenges` (ephemeral single-use WebAuthn intent challenges), `approval_verification_keys` (system dual-key HMAC finalization vault), and `approval_consumed_tickets` (atomic single-use finalization ticket ledger).
+   - Patch `chk_quotation_versions_status` to include `'REJECTED'`: `CHECK (status IN ('DRAFT', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'SENT', 'SUPERSEDED', 'WON', 'LOST', 'CANCELLED'))`.
+   - Add rejection audit columns to `quotation_versions`: `rejection_reason TEXT`, `rejected_by UUID REFERENCES users(id)`, `rejected_at TIMESTAMPTZ`.
+   - Add FX snapshot columns to `quotation_versions`: `exchange_rate_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP`, `exchange_rate_source VARCHAR(100) NOT NULL DEFAULT 'DEFAULT_FEED'`.
+   - Update `enforce_quotation_version_immutability()` trigger to enforce that `REJECTED` versions cannot be deleted, cannot revert to `DRAFT` or `UNDER_REVIEW`, and cannot have their financial or commercial attributes mutated.
    - Partial unique index `uq_approval_requests_single_active` on `(organization_id, quotation_version_id) WHERE status IN ('PENDING', 'IN_PROGRESS')`.
    - Partial unique index `uq_approval_requests_single_approved` on `(organization_id, quotation_version_id) WHERE status = 'APPROVED'`.
    - Partial unique index `uq_approval_policy_single_active` on `(organization_id, policy_id) WHERE is_active = TRUE`.
+   - Unique index `uq_signing_attempts_idempotency` on `(organization_id, idempotency_key)`.
+   - Unique index `uq_workflow_events_sequence` on `(aggregate_id, sequence_number)`.
+   - Unique index `uq_workflow_events_idempotency` on `(organization_id, idempotency_key)`.
+   - Unique indexes on `approval_consumed_tickets` for `signer_ticket_hash` and `verifier_ticket_hash`.
 5. **Public API Changes:** None.
 6. **Database Migration Details:** Forward DDL script with strict `IF NOT EXISTS` constructs.
 7. **Error Handling & Failure Modes:** Transactional rollback if DDL fails syntax or constraint validation.
-8. **Security & Invariant Enforcement:** Enforce `organization_id UUID NOT NULL` on all tables.
+8. **Security & Invariant Enforcement:** Enforce `organization_id UUID NOT NULL` on all tenant tables; `approval_verification_keys` owned strictly by `automora_schema_owner` with `REVOKE ALL` from all runtime roles.
 9. **Verification & Testing Strategy:** Standalone migration execution test verifying tables and indexes in `automora_test`.
 10. **Quality Gate Compliance:** Zero lint, format, or typecheck errors.
-11. **Acceptance Criteria:** All 9 tables exist in database catalog with correct data types and indexes.
+11. **Acceptance Criteria:** All 14 tables exist in database catalog with correct data types and indexes.
 12. **Human Review Checkpoint:** Inspect migration DDL structure before proceeding to foreign keys and RLS.
 
 ---
 
 ### Step 2A.2: Tenant Isolation, Composite Foreign Keys & RLS Enforcement
 
-1. **Objective:** Apply composite foreign keys and strict Row Level Security policies across all 9 approval tables.
+1. **Objective:** Apply composite foreign keys and strict Row Level Security policies across all 12 tenant-scoped approval tables.
 2. **Prerequisites:** Step 2A.1 completed.
 3. **Files to Create/Modify:**
    - `migrations/011_create_approval_matrix_schema.sql` (FK & RLS sections)
    - `src/modules/approvals/__tests__/approval-database-rls.test.ts` ($\le 250$ LOC)
 4. **Implementation Details:**
    - Add composite foreign keys referencing `(organization_id, referenced_id)`.
-   - Execute `ALTER TABLE <tbl> ENABLE ROW LEVEL SECURITY` and `ALTER TABLE <tbl> FORCE ROW LEVEL SECURITY` on all 9 tables.
+   - Execute `ALTER TABLE <tbl> ENABLE ROW LEVEL SECURITY` and `ALTER TABLE <tbl> FORCE ROW LEVEL SECURITY` on all 12 tenant tables.
    - Deploy `PERMISSIVE` and `RESTRICTIVE` policies checking `organization_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID`.
+   - Ensure `approval_verification_keys` is non-tenant system table with `REVOKE ALL` from operational roles.
 5. **Public API Changes:** None.
 6. **Database Migration Details:** Embedded in Migration 011.
 7. **Error Handling & Failure Modes:** Any cross-tenant foreign key reference fails immediately with constraint violation.
@@ -171,48 +194,57 @@ flowchart TD
 
 ---
 
-### Step 2A.3: Immutable Policy Versions & Decision Records Triggers
+### Step 2A.3: Immutable Policy Versions & Decision Records Triggers (CRIT-02)
 
-1. **Objective:** Deploy PostgreSQL kernel triggers guaranteeing append-only immutability for decision records and frozen policy versions.
+1. **Objective:** Deploy PostgreSQL kernel triggers guaranteeing append-only immutability for decision records and frozen policy versions, and enforce CRIT-02 table privilege lockdown on `approval_decision_records`.
 2. **Prerequisites:** Step 2A.2 completed.
 3. **Files to Create/Modify:**
-   - `migrations/011_create_approval_matrix_schema.sql` (Kernel trigger functions)
+   - `migrations/011_create_approval_matrix_schema.sql` (Kernel trigger functions & decision privilege grants)
    - `src/modules/approvals/__tests__/approval-immutability-triggers.test.ts` ($\le 250$ LOC)
 4. **Implementation Details:**
    - Deploy `enforce_approval_decision_immutability()`: raises exception on any `UPDATE` or `DELETE` against `approval_decision_records`.
    - Deploy `enforce_approval_policy_version_immutability()`: allows lifecycle metadata updates (`is_active`, `deactivated_at`) while blocking modifications to core rule configuration once `ACTIVE`.
-   - Deploy `enforce_decision_actor_identity()`: asserts `NEW.actor_user_id = current_setting('app.current_user_id')` and enforces submitter segregation of duties.
+   - Include provenance columns on `approval_decision_records`: `auth_token_jti`, `auth_session_hash`, `idempotency_key`, `provenance_signature`.
+   - Execute table privilege lockdown (CRIT-02):
+     `REVOKE INSERT, UPDATE, DELETE ON public.approval_decision_records FROM automora_app;`
+     `GRANT SELECT ON public.approval_decision_records TO automora_app;`
+     `GRANT SELECT, INSERT ON public.approval_decision_records TO automora_approval_finalizer;`
 5. **Public API Changes:** None.
-6. **Database Migration Details:** PL/pgSQL functions and triggers in Migration 011.
+6. **Database Migration Details:** PL/pgSQL functions, triggers, and DCL grants in Migration 011.
 7. **Error Handling & Failure Modes:** Kernel exceptions with codes `2BP01` (dependent objects) and `42501` (insufficient privilege).
-8. **Security & Invariant Enforcement:** Prevents tampering with decision history even by application SQL queries.
-9. **Verification & Testing Strategy:** Adversarial unit test attempting `UPDATE` and `DELETE` on recorded decisions; verifying exception is thrown.
+8. **Security & Invariant Enforcement:** Eliminates SQL injection forgery of decision records by revoking table write privileges from `automora_app`.
+9. **Verification & Testing Strategy:** Adversarial unit test attempting `INSERT`, `UPDATE`, and `DELETE` on recorded decisions as `automora_app`; verifying exceptions are thrown.
 10. **Quality Gate Compliance:** File size $\le 250$ LOC.
-11. **Acceptance Criteria:** Zero decisions can be altered or erased once committed.
-12. **Human Review Checkpoint:** Review immutability trigger logic.
+11. **Acceptance Criteria:** `automora_app` cannot insert or alter decisions; zero decisions can be altered once committed.
+12. **Human Review Checkpoint:** Review immutability trigger logic and DCL grants.
 
 ---
 
-### Step 2A.4: Trusted Approval-Finalization Boundary
+### Step 2A.4: Trusted Approval-Finalization Boundary (CRIT-01, HIGH-02)
 
-1. **Objective:** Deploy the CRIT-01 trusted database finalization boundary: create `fn_finalize_quotation_approval` (`SECURITY DEFINER`), set role permissions, and block direct `status = 'APPROVED'` updates on `quotation_versions` by verifying authenticated connection user `SESSION_USER`.
+1. **Objective:** Deploy the CRIT-01 trusted database finalization boundary: create `fn_finalize_quotation_approval` (`SECURITY DEFINER` with fixed `search_path = pg_catalog, public`), set role permissions, apply column-level update revocations on `quotation_versions`, and block direct `status = 'APPROVED'` updates on `quotation_versions` by verifying authenticated connection user `SESSION_USER = 'automora_proof_verifier'`.
 2. **Prerequisites:** Step 2A.3 completed.
 3. **Files to Create/Modify:**
    - `migrations/011_create_approval_matrix_schema.sql` (Finalization function and trigger patch)
    - `src/modules/approvals/__tests__/approval-trusted-finalization-boundary.test.ts` ($\le 250$ LOC)
 4. **Implementation Details:**
-   - Deploy trigger `trg_protect_quotation_approval_transition` on `quotation_versions`: raises `ACCESS_DENIED` if `NEW.status = 'APPROVED'` and `SESSION_USER != 'automora_approval_finalizer'`. (Zero reliance on custom GUCs!).
-   - Deploy stored procedure `fn_finalize_quotation_approval(...)` owned by `automora_schema_owner` with `SECURITY DEFINER` and `search_path = pg_catalog, public, pg_temp`.
-   - Revoke execute from `PUBLIC` and `automora_app`. Grant execute strictly to `automora_approval_finalizer`.
-   - Procedure verifies session user, target version status (`UNDER_REVIEW`), corresponding approved request, content digest match, and proof signature structure before updating status.
+   - Deploy trigger `trg_protect_quotation_approval_transition` on `quotation_versions`: raises `ACCESS_DENIED` if `NEW.status = 'APPROVED'` and `pg_catalog.session_user != 'automora_proof_verifier'`. (Zero reliance on custom GUCs; schema owner denied runtime execution!).
+   - Deploy stored procedure `public.fn_finalize_quotation_approval(...)` owned by `automora_schema_owner` with `SECURITY DEFINER` and safe `SET search_path = pg_catalog, public` (omitting `pg_temp` per HIGH-02).
+   - Enforce Dual-Key HMAC verification: asserts validity of both `Ticket_signer` and `Ticket_verifier` against keys stored in `public.approval_verification_keys`.
+   - Enforce atomic single-use ticket consumption by inserting into `public.approval_consumed_tickets`.
+   - Fully qualify all database objects: `public.quotation_versions`, `public.approval_requests`, `public.quotation_activities`, `pg_catalog.clock_timestamp()`.
+   - Revoke execute from `PUBLIC` and `automora_app`. Grant execute strictly to `automora_proof_verifier`.
+   - Apply column privilege revocation:
+     `REVOKE UPDATE (status, approval_proof_digest, approval_proof, approved_by, approved_at) ON public.quotation_versions FROM automora_app;`
+   - Procedure verifies session user, target version status (`UNDER_REVIEW`), corresponding approved request, content digest match, stage completion (`status NOT IN ('APPROVED', 'SKIPPED')`), submitter SoD, and dual ticket HMACs before updating status.
 5. **Public API Changes:** None.
 6. **Database Migration Details:** Function definition, trigger creation, and role grants.
-7. **Error Handling & Failure Modes:** Direct SQL update fails with `42501 (insufficient_privilege)`.
-8. **Security & Invariant Enforcement:** Relational chain injection attack (CRIT-01) completely defeated.
-9. **Verification & Testing Strategy:** Execute direct `UPDATE quotation_versions SET status = 'APPROVED'` as `automora_app`; assert failure with `42501`. Execute via `fn_finalize_quotation_approval` as `automora_approval_finalizer`; assert success.
+7. **Error Handling & Failure Modes:** Direct SQL update fails with `42501 (insufficient_privilege)`. Invalid ticket fails with `42501 (SECURITY_VIOLATION)`.
+8. **Security & Invariant Enforcement:** Relational chain injection attack (CRIT-01) and verifier credential theft completely defeated.
+9. **Verification & Testing Strategy:** Execute direct `UPDATE quotation_versions SET status = 'APPROVED'` as `automora_app`; assert failure with `42501`. Execute via `fn_finalize_quotation_approval` as `automora_proof_verifier`; assert success with valid tickets.
 10. **Quality Gate Compliance:** File size $\le 250$ LOC.
-11. **Acceptance Criteria:** `automora_app` cannot directly approve quotation versions under any circumstances.
-12. **Human Review Checkpoint:** Adversarial review of role privilege separation.
+11. **Acceptance Criteria:** `automora_app` cannot directly approve quotation versions; `automora_proof_verifier` cannot finalize without valid dual-key HMAC tickets.
+12. **Human Review Checkpoint:** Adversarial review of role privilege separation and dual-key HMAC verification.
 
 ---
 
@@ -262,9 +294,9 @@ flowchart TD
 
 ---
 
-### Step 2C: RFC 8785 Canonical Hasher & KMS Cryptographic Signer
+### Step 2C: RFC 8785 Canonical Hasher & KMS Cryptographic Signer (HIGH-05)
 
-1. **Objective:** Implement the RFC 8785 JSON Canonicalization Scheme (JCS) content digest generator and Managed KMS ECDSA P-256 cryptographic signer and verifier.
+1. **Objective:** Implement the RFC 8785 JSON Canonicalization Scheme (JCS) content digest generator and Managed KMS ECDSA P-256 cryptographic signer and verifier, adhering to ASN.1 DER encoding standards.
 2. **Prerequisites:** Step 2B completed.
 3. **Files to Create/Modify:**
    - `src/modules/approvals/domain/services/canonical-quotation-hasher.ts` ($\le 250$ LOC)
@@ -273,15 +305,15 @@ flowchart TD
    - `src/modules/approvals/__tests__/canonical-hasher-and-kms.test.ts` ($\le 250$ LOC)
 4. **Implementation Details:**
    - `CanonicalQuotationHasher`: serializes quotation versions according to RFC 8785 JCS; derives exact scales (Currency: 4 decimals, Quantity: 3 decimals, FX: 6 decimals, Margins: 2 decimals or null); hashes with SHA-256.
-   - `KmsSignatureService`: calls KMS `kms.sign()` using NIST P-256 ECDSA; attaches signature, key ID, and timestamp.
-   - `ApprovalProofVerifier`: offline public key verification of ECDSA signatures; verifies key status against revocation registry; asserts exact binding to `quotationVersionId`, `versionNumber`, and `organizationId`.
+   - `KmsSignatureService`: constructs 13-field `FinalizationSigningPayload` binding `organizationId`, `quotationId`, `quotationVersionId`, `quotationContentDigest`, `approvalRequestId`, `policyVersionId`, `completedStageInstances`, `allApprovalDecisions`, `humanAttestationDigests`, `finalOutcome`, `finalizedAt`, `proofSchemaVersion`, and `signingKeyId`; applies domain separator `AUTOMORA_KMS_FINALIZATION_SIG_V1\n` and computes `FinalizationDigest`; calls KMS `kms.sign()` using NIST P-256 ECDSA in `MessageType: 'DIGEST'` mode; standardizes on ASN.1 DER sequence format (`SEQUENCE { r INTEGER, s INTEGER }`).
+   - `ApprovalProofVerifier`: implements `IAuthoritativeApprovalVerifier`; performs offline public key verification of ECDSA signatures via Node.js `crypto.verify()`; verifies RFC 3161 TSA token covering message imprint `SHA-256(FinalizationDigest || signatureDer)`; validates all embedded human hardware WebAuthn attestations; verifies key status against revocation registry; asserts exact binding to version and content digest; fails closed on cache miss or service unavailability.
 5. **Public API Changes:** Public crypto verification helper.
 6. **Database Migration Details:** None.
 7. **Error Handling & Failure Modes:** Throws `ApprovalProofTamperedError` or `RevokedKeyError`.
 8. **Security & Invariant Enforcement:** Proof replay prevention: proof binds version number and content digest; cannot be replayed across revisions or quotations.
 9. **Verification & Testing Strategy:** Test suite asserting that altering a single line item description, quantity by 0.001, or price by $0.0001 produces a completely different digest and causes signature verification to fail.
 10. **Quality Gate Compliance:** File size $\le 250$ LOC.
-11. **Acceptance Criteria:** Bit-exact canonical hashing and verified cryptographic signature lifecycle.
+11. **Acceptance Criteria:** Bit-exact canonical hashing and verified cryptographic signature lifecycle in ASN.1 DER format.
 12. **Human Review Checkpoint:** Review cryptographic signing and verification tests.
 
 ---
@@ -310,7 +342,7 @@ flowchart TD
 
 ---
 
-### Step 2E: Quotation Lifecycle Integration & Version Invalidation
+### Step 2E: Quotation Lifecycle Integration & Version Invalidation (CRIT-03)
 
 1. **Objective:** Integrate `@/modules/approvals` with `@/modules/quotations` across their public entry points, deriving actor identity from trusted context, implementing the isolated `automora-finalizer-svc` verification pipeline, and permanently locking rejected versions.
 2. **Prerequisites:** Step 2D completed.
@@ -323,6 +355,7 @@ flowchart TD
    - Quotation module's `submitForApproval()` delegates workflow initiation to `@/modules/approvals`.
    - `automora-finalizer-svc` operates as an isolated process with dedicated IAM role `AutomoraFinalizerRole` and DB role `automora_approval_finalizer`.
    - Prior to invoking KMS `kms:Sign`, the finalizer executes `FinalizerValidationPipeline`: independently recalculates the RFC 8785 content digest, re-evaluates policy conditions, checks actor active memberships and roles in `organization_memberships`, verifies submitter segregation of duties, and asserts stage quorums under lock.
+   - AWS CloudTrail records all `kms:Sign` calls with caller ARN, client IP, and digest hash in an isolated WORM bucket.
    - After signing, executes `fn_finalize_quotation_approval`.
    - On `REJECTED` or `REVISION_REQUIRED`, the quotation version transitions to terminal status and is permanently locked against modifications. Resubmission requires `QuotationRevisionService.branchRevision()`.
    - Actor identity derived exclusively from `req.user.id`.
@@ -334,6 +367,14 @@ flowchart TD
 10. **Quality Gate Compliance:** File size $\le 250$ LOC.
 11. **Acceptance Criteria:** Quotation transitions to `APPROVED` only via trusted finalizer service; rejected versions cannot be modified.
 12. **Human Review Checkpoint:** Review lifecycle integration tests.
+13. **Public API Changes:** Updated `IApprovalModule` and `IQuotationModule` interface signatures.
+14. **Database Migration Details:** None.
+15. **Error Handling & Failure Modes:** Throws `SegregationOfDutiesError`, `QuorumNotSatisfiedError`, or `ContentDigestMismatchError`.
+16. **Security & Invariant Enforcement:** Submitter segregation of duties enforced in domain, application, and database trigger.
+17. **Verification & Testing Strategy:** End-to-end integration test from submission $\rightarrow$ multi-level approval $\rightarrow$ finalizer verification $\rightarrow$ KMS signing $\rightarrow$ dispatch.
+18. **Quality Gate Compliance:** File size $\le 250$ LOC.
+19. **Acceptance Criteria:** Quotation transitions to `APPROVED` only via trusted finalizer service; rejected versions cannot be modified.
+20. **Human Review Checkpoint:** Review lifecycle integration tests.
 
 ---
 
@@ -398,7 +439,52 @@ flowchart TD
 
 ---
 
-## 5. Summary of Deliverables & Governance Compliance
+## 5. Mandatory Verification Gates (Steps 2A.1 through 2G)
+
+```
++──────────────────────────────+───────────────────────────────────────────────────+────────────────────────────+
+| Test Gate ID                 | Mandatory Verification Scenario                   | Gate Step & Test File      |
++──────────────────────────────+───────────────────────────────────────────────────+────────────────────────────+
+| GATE-CRIT-01A                | Attempt UPDATE status=APPROVED as automora_app    | Step 2A.4: finalization-db |
+| GATE-CRIT-01B                | Attempt EXECUTE fn_finalize as automora_app       | Step 2A.4: finalization-db |
+| GATE-CRIT-02                 | Attempt INSERT into decision_records as app role  | Step 2A.3: immutability    |
+| GATE-CRIT-03                 | Finalizer pre-signing validation aborts on breach | Step 2E: finalizer-svc     |
+| GATE-HIGH-01                 | GUC spoofing does not bypass approval trigger     | Step 2A.4: finalization-db |
+| GATE-HIGH-02                 | search_path in SECURITY DEFINER omits pg_temp     | Step 2A.4: finalization-db |
+| GATE-HIGH-03                 | Expired/revoked key rejected during verification  | Step 2C: crypto-verifier   |
+| GATE-HIGH-04                 | Cancel endpoint unblocks poisoned workflow        | Step 2D: workflow-cancel   |
+| GATE-HIGH-05                 | DER ASN.1 signature verifies correctly in Node.js | Step 2C: kms-signature     |
+| TEST-ADV-FAKE-PROOF-01       | Fake proof JSON rejected by fn_finalize           | Step 2A.4: finalization-db |
+| TEST-ADV-FAKE-DECISION-01    | Direct decision insert blocked for verifier role  | Step 2A.3: immutability    |
+| TEST-ADV-DIRECT-SQL-01       | Direct SQL finalization rejected without ticket   | Step 2A.4: finalization-db |
+| TEST-ADV-INVALID-SIG-01      | Quotation dispatch rejected on invalid signature  | Step 2G: dispatch-gate     |
+| TEST-ADV-WRONG-QUOTE-01      | Signature for wrong quote rejected by digest      | Step 2C: crypto-verifier   |
+| TEST-ADV-WRONG-VERSION-01    | Signature for wrong version rejected by digest    | Step 2C: crypto-verifier   |
+| TEST-ADV-DIGEST-MUTATE-01    | Digest tampering before finalization rejected     | Step 2A.4: finalization-db |
+| TEST-ADV-REPLAY-PROOF-01     | Replay proof on already approved quote rejected   | Step 2A.4: finalization-db |
+| TEST-ADV-CONC-PROOF-01       | Concurrent finalization produces exactly 1 proof  | Step 2E: recovery-worker   |
+| TEST-ADV-COMPROMISED-WRK-01  | Compromised worker cannot bypass HMAC ticket      | Step 2A.4: finalization-db |
+| TEST-ADV-SPLIT-SIGNER-01     | Forged Ticket_signer rejected by fn_finalize      | Step 2A.4: finalization-db |
+| TEST-ADV-SPLIT-VERIFIER-01   | Forged Ticket_verifier rejected by fn_finalize    | Step 2A.4: finalization-db |
+| TEST-ADV-REPLAY-TICKET-01    | Replay of consumed ticket rejected via 23505      | Step 2A.4: finalization-db |
+| TEST-ADV-CLOCK-SKEW-FUTURE-01| Future ticket issued_at rejected via 22000        | Step 2A.4: finalization-db |
+| TEST-ADV-CLOCK-SKEW-EXPIRED-01| Expired ticket rejected via 22000                | Step 2A.4: finalization-db |
+| TEST-ADV-DELIMITER-INJECT-01 | Length-prefixed binary message prevents injection | Step 2A.4: finalization-db |
+| TEST-ADV-UNAPPROVED-STAGE-01 | Unapproved stage aborts with 22000 QUORUM_UNMET   | Step 2A.4: finalization-db |
+| TEST-ADV-SOD-SUBMITTER-01    | Submitter self-approval rejected with 42501       | Step 2A.4: finalization-db |
+| TEST-ADV-CONCURRENT-LOCK-01  | Concurrent finalization serialized under row lock | Step 2A.4: finalization-db |
+| TEST-ADV-DOWNSTREAM-TAMPER-01| Tampered DB row blocked at commercial dispatch    | Step 2G: dispatch-gate     |
+| TEST-ADV-KMS-PAYLOAD-13-01   | Tampered 13-field KMS payload rejected with 401   | Step 2C: crypto-verifier   |
+| TEST-ADV-UNVERIFIED-APPROVED-01| Missing/invalid proof blocked at commercial gates| Step 2G: dispatch-gate     |
+| TEST-ADV-IMMUTABLE-REJECTION-01| Reverted REJECTED version or modified BOM rejected| Step 2A.1: schema-ddl      |
+| TEST-ADV-TSA-IMPRINT-TAMPER-01 | Tampered signatureDer fails TSA imprint check 409| Step 2C: crypto-verifier   |
+| TEST-ADV-FX-STALE-FAILCLOSED-01| Stale FX (>24h) or missing rate rejected on submit| Step 2B: policy-evaluator  |
++──────────────────────────────+───────────────────────────────────────────────────+────────────────────────────+
+```
+
+---
+
+## 6. Summary of Deliverables & Governance Compliance
 
 ```
 +───────────────────────────────────+───────────────────────────────────────────────────────────+
@@ -407,8 +493,8 @@ flowchart TD
 | Target Architecture               | Modular Monolith (@/modules/approvals & quotations)       |
 | Database Multi-Tenancy            | Strict FORCE ROW LEVEL SECURITY with composite FKs         |
 | Source File Size Ceiling          | Strict <= 250 LOC enforced via pnpm check-size            |
-| Cryptographic Protocol            | Managed KMS ECDSA P-256 (NIST P-256) + RFC 8785 JCS       |
-| Database Role Separation          | automora_schema_owner, automora_app, finalizer            |
+| Cryptographic Protocol            | Managed KMS ECDSA P-256 + RFC 8785 JCS + pgcrypto HMAC    |
+| Database Role Separation          | 5 roles: schema_owner, app, decision, signer, verifier    |
 | Backward Compatibility            | Migrations 001-010 intact; 159 baseline tests preserved   |
 | Implementation Authority          | FROZEN — Awaiting human authorization to begin Step 2A.1  |
 +───────────────────────────────────+───────────────────────────────────────────────────────────+

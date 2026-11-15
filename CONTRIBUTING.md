@@ -12,7 +12,7 @@ Automora is an enterprise-grade platform developed collaboratively by human soft
 2. **250 Lines of Code Rule:** No source file may exceed **250 lines of code** (target: 50–200 lines). Refactor large classes or components into cohesive sub-units.
 3. **No Product Feature Hallucinations:** Never commit placeholder features, false tests, or fake mocks as "completed". All implementations must be grounded in verified business requirements.
 4. **Documentation Synchronization:** Code changes that modify schemas, APIs, workflows, or architectural patterns must include corresponding updates to the documentation under `docs/`.
-5. **AI Coding Agents:** If you are an AI coding agent or utilizing one, you **must** read and follow [AGENTS.md](file:///home/anwar/Workspace/personal/automora/AGENTS.md) and [DEVELOPMENT_PROTOCOL.md](file:///home/anwar/Workspace/personal/automora/docs/11-ai-development/DEVELOPMENT_PROTOCOL.md).
+5. **AI Coding Agents:** If you are an AI coding agent or utilizing one, you **must** read and follow [AGENTS.md](AGENTS.md) and [DEVELOPMENT_PROTOCOL.md](docs/11-ai-development/DEVELOPMENT_PROTOCOL.md).
 
 ---
 
@@ -105,6 +105,6 @@ Before opening a Pull Request:
 
 1. Ensure your branch is rebased on the latest `main` (or `develop`).
 2. Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm check-size`.
-3. Complete the [Pull Request Template](file:///home/anwar/Workspace/personal/automora/.github/pull_request_template.md).
+3. Complete the [Pull Request Template](.github/pull_request_template.md).
 4. Update `CHANGELOG.md` under the `[Unreleased]` section.
 5. Ensure your PR addresses a single logical concern. Do not bundle unrelated changes.

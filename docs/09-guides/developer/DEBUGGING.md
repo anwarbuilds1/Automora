@@ -24,7 +24,7 @@ Structured JSON logs will include full query execution times, payload snapshots,
 ### Issue B: "Source file exceeds 250 lines of code limit"
 
 - **Cause:** `pnpm check-size` failed because a file grew beyond 250 LOC.
-- **Fix:** Refactor the file. Extract helper functions, sub-components, or dedicated calculator services per [FILE_SIZE_AND_COMPLEXITY.md](file:///home/anwar/Workspace/personal/automora/docs/03-engineering/FILE_SIZE_AND_COMPLEXITY.md).
+- **Fix:** Refactor the file. Extract helper functions, sub-components, or dedicated calculator services per [FILE_SIZE_AND_COMPLEXITY.md](../../03-engineering/FILE_SIZE_AND_COMPLEXITY.md).
 
 ### Issue C: "PostgreSQL query returns empty set unexpectedly"
 

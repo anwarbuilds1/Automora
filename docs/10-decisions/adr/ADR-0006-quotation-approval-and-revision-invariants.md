@@ -31,5 +31,5 @@ We enforce absolute **Quotation Revision Immutability**:
 
 ## References
 
-- [QUOTATION_REVISION.md](file:///home/anwar/Workspace/personal/automora/docs/04-workflows/QUOTATION_REVISION.md)
-- [APPROVAL_WORKFLOW.md](file:///home/anwar/Workspace/personal/automora/docs/04-workflows/APPROVAL_WORKFLOW.md)
+- [QUOTATION_REVISION.md](../../04-workflows/QUOTATION_REVISION.md)
+- [APPROVAL_WORKFLOW.md](../../04-workflows/APPROVAL_WORKFLOW.md)

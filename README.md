@@ -165,35 +165,38 @@ All pull requests and commits are validated against strict quality gates:
 
 ## 9. Documentation Index
 
-| Section                 | Description                               | Link                                                                                                            |
-| :---------------------- | :---------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
-| **00 - Introduction**   | Vision, Domain Context, Glossary          | [View Introduction](file:///home/anwar/Workspace/personal/automora/docs/00-introduction/PRODUCT_OVERVIEW.md)    |
-| **01 - Requirements**   | Functional, Non-functional, MVP Scope     | [View Requirements](file:///home/anwar/Workspace/personal/automora/docs/01-requirements/MVP_SCOPE.md)           |
-| **02 - Architecture**   | Modular Monolith, Multi-Tenancy, Events   | [View Architecture](file:///home/anwar/Workspace/personal/automora/docs/02-architecture/SYSTEM_ARCHITECTURE.md) |
-| **03 - Engineering**    | Coding standards, 250 LOC rule, SOLID     | [View Engineering](file:///home/anwar/Workspace/personal/automora/docs/03-engineering/CODING_STANDARDS.md)      |
-| **04 - Workflows**      | Quotation Lifecycle, Approvals, Revisions | [View Workflows](file:///home/anwar/Workspace/personal/automora/docs/04-workflows/QUOTATION_LIFECYCLE.md)       |
-| **05 - Database**       | ERD, PostgreSQL, RLS, Migrations          | [View Database](file:///home/anwar/Workspace/personal/automora/docs/05-database/DATABASE_DESIGN.md)             |
-| **06 - API**            | REST Contracts, Versioning, Idempotency   | [View API Specs](file:///home/anwar/Workspace/personal/automora/docs/06-api/API_OVERVIEW.md)                    |
-| **07 - DevOps**         | CI/CD, Docker, Deployment, Backups        | [View DevOps](file:///home/anwar/Workspace/personal/automora/docs/07-devops/CI_CD.md)                           |
-| **08 - Security**       | Access control, RBAC, Secret management   | [View Security](file:///home/anwar/Workspace/personal/automora/docs/08-security/SECURITY_POLICIES.md)           |
-| **09 - Guides**         | Developer, Admin, and End-User onboarding | [View Guides](file:///home/anwar/Workspace/personal/automora/docs/09-guides/developer/GETTING_STARTED.md)       |
-| **10 - ADRs**           | Architecture Decision Records             | [View ADRs](file:///home/anwar/Workspace/personal/automora/docs/10-decisions/README.md)                         |
-| **11 - AI Development** | AI Agent Protocol, State & Handoffs       | [View AI Protocols](file:///home/anwar/Workspace/personal/automora/docs/11-ai-development/AI_AGENT_GUIDE.md)    |
+| Section                 | Description                               | Link                                                             |
+| :---------------------- | :---------------------------------------- | :--------------------------------------------------------------- |
+| **00 - Introduction**   | Vision, Domain Context, Glossary          | [View Introduction](docs/00-introduction/PRODUCT_OVERVIEW.md)    |
+| **01 - Requirements**   | Functional, Non-functional, MVP Scope     | [View Requirements](docs/01-requirements/MVP_SCOPE.md)           |
+| **02 - Architecture**   | Modular Monolith, Multi-Tenancy, Events   | [View Architecture](docs/02-architecture/SYSTEM_ARCHITECTURE.md) |
+| **03 - Engineering**    | Coding standards, 250 LOC rule, SOLID     | [View Engineering](docs/03-engineering/CODING_STANDARDS.md)      |
+| **04 - Workflows**      | Quotation Lifecycle, Approvals, Revisions | [View Workflows](docs/04-workflows/QUOTATION_LIFECYCLE.md)       |
+| **05 - Database**       | ERD, PostgreSQL, RLS, Migrations          | [View Database](docs/05-database/DATABASE_DESIGN.md)             |
+| **06 - API**            | REST Contracts, Versioning, Idempotency   | [View API Specs](docs/06-api/API_OVERVIEW.md)                    |
+| **07 - DevOps**         | CI/CD, Docker, Deployment, Backups        | [View DevOps](docs/07-devops/CI_CD.md)                           |
+| **08 - Security**       | Access control, RBAC, Secret management   | [View Security](docs/08-security/SECURITY_POLICIES.md)           |
+| **09 - Guides**         | Developer, Admin, and End-User onboarding | [View Guides](docs/09-guides/developer/GETTING_STARTED.md)       |
+| **10 - ADRs**           | Architecture Decision Records             | [View ADRs](docs/10-decisions/README.md)                         |
+| **11 - AI Development** | AI Agent Protocol, State & Handoffs       | [View AI Protocols](docs/11-ai-development/AI_AGENT_GUIDE.md)    |
 
 ---
 
 ## 10. Current Status & Roadmap
 
-- **Current Milestone:** `v0.1.0-alpha` (Engineering Governance & Architectural Baseline Complete).
-- **Next Milestone:** `Phase 1 - Core Kernel & Organization Scaffolding` (Multi-tenant authentication, organization master data, and database migrations).
+- **Current Milestone:** `v0.4.0-alpha` (Phase 1–3 Complete & Verified; Phase 4 Security Architecture & Planning Complete).
+- **Verified Phases:**
+  - `Phase 1`: Identity, Multi-Tenancy & Core Kernel (Verified).
+  - `Phase 2A & 2B`: CRM, Customer Master & Technical Enquiry Management (Verified).
+  - `Phase 3`: Catalogue, Suppliers, BOM & Quotation Financial Calculation Engine (Verified).
+- **Next Milestone:** `Phase 4 - Approval Matrix Engine & Cryptographic Finalization` (Architecture & Specifications Complete; Step 2A.1 Frozen Awaiting Authorization).
 - **Subsequent Milestones:**
-  - `Phase 2`: CRM & Enquiry Management.
-  - `Phase 3`: BOM & Quotation Engine with Deterministic Margin Calculations.
-  - `Phase 4`: Multi-Tier Approval Matrix Engine & PDF Generation.
+  - `Phase 5`: PDF Generation & Document Automation.
+  - `Phase 6`: Sales Order Conversion & Execution Handoff.
 
 ---
 
 ## 11. Security & Licensing
 
-- **Security Policy:** To report security concerns, refer to [SECURITY.md](file:///home/anwar/Workspace/personal/automora/SECURITY.md) or email `security@automora.io`.
-- **License:** Licensed under the [Apache-2.0 License](file:///home/anwar/Workspace/personal/automora/LICENSE).
+- **Security Policy:** To report security concerns, refer to [SECURITY.md](SECURITY.md) or email `security@automora.io`.
+- **License:** Licensed under the [Apache-2.0 License](LICENSE).

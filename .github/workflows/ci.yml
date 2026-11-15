@@ -37,6 +37,9 @@ jobs:
       - name: Run ESLint
         run: pnpm lint
 
+      - name: Validate Markdown Links
+        run: pnpm lint:links
+
       - name: Enforce 250 LOC Source File Limit
         run: pnpm check-size
 
