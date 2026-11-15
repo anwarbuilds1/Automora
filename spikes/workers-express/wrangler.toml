@@ -1,0 +1,12 @@
+name = "automora-workers-express-spike"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[alias]
+"iconv-lite" = "./src/shims/iconv-lite.ts"
+
+[vars]
+NODE_ENV = "test"
+JWT_SECRET = "automora_spike_test_secret_key_32chars"
+PORT = "3000"

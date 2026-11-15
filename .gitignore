@@ -8,6 +8,8 @@ build/
 out/
 .next/
 .turbo/
+.wrangler/
+dist-worker/
 
 # Environment Variables & Secrets
 .env
