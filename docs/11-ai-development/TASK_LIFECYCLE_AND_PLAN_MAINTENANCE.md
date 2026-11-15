@@ -108,7 +108,7 @@ flowchart TD
 4. **Scope and Business Value Documented:** The business objective, expected outcomes, target personas, and explicit non-goals are defined.
 5. **Affected Product Phase Identified:** The initiative is explicitly linked to one of the 17 product phases (Phases 0–16) or an infrastructure workstream.
 6. **Dependencies & Architectural Impact Identified:** Upstream prerequisites, downstream blockers, and relevant ADRs (`docs/10-decisions/adr/`) are mapped.
-7. **Master & Phase Plans Updated:** The initiative is recorded as `PROPOSED` or `UNDER REVIEW` in `MASTER_DEVELOPMENT_PLAN.md` and the appropriate phase plan.
+7. **Master & Phase Plans Updated:** The initiative is recorded as `PROPOSED` in `MASTER_DEVELOPMENT_PLAN.md` and the appropriate phase plan.
 8. **Design Reviewed:** The architecture and security model are reviewed against system invariants (modular encapsulation, kernel multi-tenancy, deterministic math).
 9. **Human Approval Obtained (MANDATORY GATE):** An authorized human contributor explicitly approves the plan, transitioning status to `APPROVED`. **AI agents cannot self-approve.**
 10. **Step Execution Plan Created:** A detailed plan conforming to `docs/11-ai-development/templates/STEP_EXECUTION_PLAN_TEMPLATE.md` is authored.
@@ -116,42 +116,44 @@ flowchart TD
 12. **Implementation Performed within Approved Scope:** Code and tests are written strictly within declared module boundaries and under the 250 LOC ceiling.
 13. **Independent Review Performed (MANDATORY GATE):** The _Independent Code & Plan Reviewer Agent_ (Role 10) conducts a fresh-context review of the diff and test results.
 14. **Verification Executed:** Automated quality gates are run (`check-size`, `lint`, `typecheck`, `format:check`, `test`, `lint:links`).
-15. **Evidence Recorded:** Test output, coverage reports, and adversarial security results are recorded in an audit report or PR description.
-16. **Relevant Plans & Implementation State Reconciled:** `IMPLEMENTATION_STATE.md`, phase plans, and task registry entries are updated to reflect completion.
-17. **Human Acceptance Recorded (MANDATORY GATE):** The human authorizer reviews the verification evidence and formally accepts the deliverable (`ACCEPTED`).
-18. **Task Closed:** PR is merged, branch deleted, and status finalized as `CLOSED`.
+15. **Evidence Recorded:** Test output, coverage reports, and adversarial security results are recorded in an audit report or PR description (`VERIFIED`).
+16. **Relevant Plans & Implementation State Reconciled:** `IMPLEMENTATION_STATE.md`, phase plans, and task registry entries are updated to reflect completion (`AWAITING HUMAN ACCEPTANCE`).
+17. **Human Acceptance Recorded (MANDATORY GATE):** The human authorizer reviews the verification evidence and formally accepts the deliverable.
+18. **Task Closed:** PR is merged, branch deleted, and status finalized as `CLOSED` once project-state reconciliation is complete.
 
 ---
 
 ## 4. Mandatory Canonical Status Lifecycle
 
-All tasks, phases, and steps must strictly use the following 11 canonical statuses:
+All tasks, phases, and initiatives across all Automora governance manifests must strictly use the following 11 canonical statuses. Do not collapse approval, authorization, implementation, verification, and closure into a single ambiguous status:
 
-| Status             | Exact Definition & Entry Condition                               |  Authorized Transitioner   |
-| :----------------- | :--------------------------------------------------------------- | :------------------------: |
-| **`PROPOSED`**     | Initiative formulated and recorded; awaiting formal review.      |     Human or AI Agent      |
-| **`UNDER REVIEW`** | Architectural, security, or design review actively underway.     |     AI Reviewer / Lead     |
-| **`APPROVED`**     | Formally authorized for execution by human lead.                 | **Human Authorizer ONLY**  |
-| **`IN PROGRESS`**  | Active code or documentation modification on a dedicated branch. |     Assigned AI Agent      |
-| **`IMPLEMENTED`**  | Code written, formatted, and committed to branch.                |     Assigned AI Agent      |
-| **`VERIFIED`**     | All automated tests and quality gates passing; evidence logged.  |      AI QA / Reviewer      |
-| **`ACCEPTED`**     | Human contributor reviewed evidence and accepted delivery.       | **Human Authorizer ONLY**  |
-| **`CLOSED`**       | PR merged, branch deleted, all manifests reconciled.             | Implementation Coordinator |
-| **`BLOCKED`**      | Cannot proceed due to unmet dependency, missing ADR, or bug.     |     Human or AI Agent      |
-| **`DEFERRED`**     | Postponed to a subsequent phase or release milestone.            | **Human Authorizer ONLY**  |
-| **`REJECTED`**     | Formally declined; will not be built.                            | **Human Authorizer ONLY**  |
-| **`CANCELLED`**    | Withdrawn prior to completion; abandoned.                        | **Human Authorizer ONLY**  |
+| Status                          | Exact Definition & Entry Condition                                                                                                                           |  Authorized Transitioner   |
+| :------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------: |
+| **`PROPOSED`**                  | Suggested and formulated; awaiting architectural review and scoping.                                                                                         |     Human or AI Agent      |
+| **`APPROVED`**                  | Scope, design, or phase plan formally approved by human lead; **implementation is not automatically authorized**.                                            | **Human Authorizer ONLY**  |
+| **`AUTHORIZED`**                | Explicitly permitted to execute implementation or research via an active `AUTH` entry in [HUMAN_AUTHORIZATION_REGISTER.md](HUMAN_AUTHORIZATION_REGISTER.md). | **Human Authorizer ONLY**  |
+| **`IN PROGRESS`**               | Active implementation, research, or documentation modifications underway on a dedicated branch.                                                              |     Assigned AI Agent      |
+| **`IMPLEMENTED`**               | Code or documentation written, committed to branch, and adhering to architectural boundaries.                                                                |     Assigned AI Agent      |
+| **`VERIFIED`**                  | All required verification evidence exists; automated quality gates, live tests, and independent review pass.                                                 |   AI QA / Reviewer Agent   |
+| **`CLOSED`**                    | Verification, documentation reconciliation, and required reviews are fully complete; PR merged; state synchronized.                                          | Implementation Coordinator |
+| **`BLOCKED`**                   | Cannot proceed due to an unmet dependency, technical impediment, or failing invariant.                                                                       |     Human or AI Agent      |
+| **`DEFERRED`**                  | Intentionally postponed to a subsequent release milestone or phase.                                                                                          | **Human Authorizer ONLY**  |
+| **`FROZEN`**                    | Explicitly prohibited from proceeding until formal human review and authorization are granted.                                                               | **Human Authorizer ONLY**  |
+| **`AWAITING HUMAN ACCEPTANCE`** | Technical work and verification are complete, but final formal human acceptance is outstanding.                                                              | Implementation Coordinator |
 
 ### Crucial Semantic Distinctions
 
+- **`APPROVED` vs `AUTHORIZED`:** Approving a design, phase plan, or specification (`APPROVED`) is strictly distinct from authorizing implementation (`AUTHORIZED`). An approved plan cannot begin development without an active `AUTH` entry in [HUMAN_AUTHORIZATION_REGISTER.md](HUMAN_AUTHORIZATION_REGISTER.md).
 - **`IMPLEMENTED` vs `VERIFIED`:** An agent that has written code has only `IMPLEMENTED` the feature. It cannot be marked `VERIFIED` until all automated tests pass against live PostgreSQL, link checks pass, file sizes are confirmed $\le 250$ LOC, and evidence is logged.
-- **`VERIFIED` vs `ACCEPTED`:** An automated test pass proves technical compliance, but only a human contributor can grant `ACCEPTED` after evaluating business suitability.
-- **`ACCEPTED` vs `CLOSED`:** A task is `ACCEPTED` by human sign-off; it is `CLOSED` when PR merge, plan reconciliation, and `IMPLEMENTATION_STATE.md` updates are fully committed.
+- **`VERIFIED` vs `AWAITING HUMAN ACCEPTANCE`:** An automated test pass and independent review prove technical verification, but only a human contributor can grant business acceptance. Once verified, the task enters `AWAITING HUMAN ACCEPTANCE`.
+- **`AWAITING HUMAN ACCEPTANCE` vs `CLOSED`:** A task cannot be declared `CLOSED` until formal human acceptance is granted, the PR is merged, and [IMPLEMENTATION_STATE.md](IMPLEMENTATION_STATE.md) is reconciled.
+- **`FROZEN` Tasks:** A task marked `FROZEN` (e.g. `PROD-004.1`, `INFRA-WORKERS-01.2`) is explicitly barred from execution. AI agents must halt immediately if asked to work on a frozen task.
+- **Partial Progress Invariant:** If a task fails or is interrupted, the agent must update [IMPLEMENTATION_STATE.md](IMPLEMENTATION_STATE.md) to reflect actual partial progress. Never leave a previous status misleadingly marked as current.
 - **`VERIFIED (Plan / Documentation)` vs `CUSTOMER RESEARCH VALIDATED`:** A customer discovery strategy, research protocol, or evaluation scorecard can achieve `VERIFIED` status once its documents are audited, links validate, and quality gates pass. However, **this does NOT mean market demand or operational friction is validated**. Commercial problem severity and willingness to pay remain `UNVALIDATED` until external customer interviews, workflow shadowing, and pilot commitments are conducted under an authorized human gate (`AUTH` Gate 1).
 
 > [!CAUTION]
 > **Zero Self-Approval Rule:**  
-> AI agents are strictly forbidden from transitioning any task to `APPROVED` or `ACCEPTED`. Doing so is an immediate governance violation that triggers automatic CI rejection.
+> AI agents are strictly forbidden from transitioning any task to `APPROVED`, `AUTHORIZED`, or `CLOSED` (without human acceptance). Doing so is an immediate governance violation that triggers automatic CI rejection.
 
 ---
 

@@ -2,109 +2,92 @@
 
 > **USAGE INSTRUCTIONS FOR AI CODING AGENTS & HUMAN CONTRIBUTORS:**  
 > Use this template at the conclusion of every AI agent working session or when transferring ownership of a task between agents or between humans and agents.  
-> All 10 sections are mandatory. This document ensures continuous, deterministic progress without conversational context loss.
+> Both the **Before-Work Baseline** and **After-Work Reconciliation** sections are mandatory. This document guarantees deterministic, auditable task transitions without reliance on conversational memory.
 
 ---
 
 # AI Session Handoff: [Task ID / Title]
 
-## 1. Session & Task Metadata
+## Part A: Mandatory Before-Work Baseline
 
-- **Handoff ID:** `HANDOFF-[YYYYMMDD]-[TASK-ID]`
-- **Timestamp:** `[YYYY-MM-DDTHH:MM:SSZ]`
-- **Task ID:** `[PROD-XXX.Y | INFRA-XXX.Y | ARCH-XXX | SEC-XXX | GOV-XXX]` _(Stable Task ID)_
-- **Governing Phase ID:** `PROD-PHASE-[XX]` _(Phase ID from the 17 parent phases)_
-- **Outgoing Agent / Contributor:** [e.g. Antigravity AI / Backend Application Agent]
-- **Incoming Agent / Role:** [e.g. Independent Code & Plan Reviewer Agent / Human Lead]
-- **Current Task Lifecycle Status:** `[PROPOSED | UNDER REVIEW | APPROVED | IN PROGRESS | IMPLEMENTED | VERIFIED | ACCEPTED | BLOCKED | DEFERRED | REJECTED | CANCELLED]`
-- **Active Git Branch:** `[e.g. feat/phase-4-approval-matrix]`
+### 1. Task Identification & Context
 
----
+- **Task ID:** `[PROD-XXX.Y | INFRA-XXX.Y | ARCH-XXX | SEC-XXX | GOV-XXX | DISC-XXX]` _(Stable Task ID)_
+- **Governing Phase ID:** `PROD-PHASE-[XX]` _(Phase ID from the 17 parent phases / 19 discrete units)_
+- **Target Step ID:** `[e.g. Step 2A.1 / Subtask 01.1]`
+- **Current Project-State Snapshot Reference:** Grounded in [IMPLEMENTATION_STATE.md](../IMPLEMENTATION_STATE.md) (Synchronized as of `[Date/Commit]`).
+- **Initiative Title:** `[Initiative Name]`
 
-## 2. Objective Completed in this Session
+### 2. Authorized Scope & Governance Boundaries
 
-[Provide a concise 2–3 paragraph summary of what was accomplished during this session, the problem solved, and the architectural significance.]
+- **Human Authorization Reference:** `[AUTH-YYYYMMDD-XX]` from [HUMAN_AUTHORIZATION_REGISTER.md](../HUMAN_AUTHORIZATION_REGISTER.md)
+- **Authorized Scope Description:** `[Explicit functional and technical scope authorized by human lead]`
+- **Strict Scope Boundaries & Prohibitions:** `[Explicit non-goals, frozen boundaries, forbidden file paths]`
 
----
+### 3. Baseline Repository & Working Tree State
 
-## 3. Current Working Tree & Git Status
-
-- **Working Branch:** `[branch-name]`
-- **Uncommitted Modifications:**
-  - `path/to/modified-file.ts` (modified)
-- **Untracked New Files:**
-  - `path/to/new-file.ts` (untracked)
-- **Staged Changes:** `[none | list of staged files]`
-- **Head Commit:** `[commit hash and message]`
-- **Branch Protection Compliance:** Verified no direct commit to `main` attempted.
+- **Active Git Branch:** `[e.g. feat/phase-4-approval-matrix | docs/gov-007-state-sync]`
+- **Head Commit Hash:** `[git rev-parse HEAD]`
+- **Working Tree Cleanliness:** `[Clean | List of pre-existing unstaged modifications to preserve]`
+- **Active Dependencies & Invariants:** Preceding steps verified; zero dependencies marked `FROZEN`.
 
 ---
 
-## 4. Test & Verification State
+## Part B: Mandatory After-Work Reconciliation
 
-Summary of automated quality gate execution against the current working tree:
+### 4. Implementation Inventory & File Mutations
 
-| Quality Gate             | Tool / Command      |     Result      | Details                                                 |
-| :----------------------- | :------------------ | :-------------: | :------------------------------------------------------ |
-| **File Size Governance** | `pnpm check-size`   | `[PASS / FAIL]` | Max LOC: [X] lines in [file.ts]; 0 violations > 250 LOC |
-| **Code Linting**         | `pnpm lint`         | `[PASS / FAIL]` | Zero ESLint warnings/errors; module boundaries verified |
-| **Strict Type Checking** | `pnpm typecheck`    | `[PASS / FAIL]` | `tsc --noEmit` clean exit; zero `any` types             |
-| **Code Formatting**      | `pnpm format:check` | `[PASS / FAIL]` | 100% compliant with Prettier config                     |
-| **Automated Tests**      | `pnpm test`         | `[PASS / FAIL]` | [X]/[X] tests passing across [Y] test suites            |
-| **Documentation Links**  | `pnpm lint:links`   | `[PASS / FAIL]` | All markdown links and anchors validated                |
+- **Actual Implementation Status:** `[PROPOSED | APPROVED | AUTHORIZED | IN PROGRESS | IMPLEMENTED | VERIFIED | CLOSED | BLOCKED | DEFERRED | FROZEN | AWAITING HUMAN ACCEPTANCE]`
 
----
+| File Path         | Action (`Created` / `Modified`) | Line Count | Purpose & Description of Changes |
+| :---------------- | :-----------------------------: | :--------: | :------------------------------- |
+| `src/modules/...` |             Created             |  [X] LOC   | [Description]                    |
+| `src/modules/...` |            Modified             |  [X] LOC   | [Description]                    |
+| `docs/...`        |             Updated             | [X] lines  | [Description]                    |
 
-## 5. Inventory of Created & Modified Files
+### 5. Automated Verification & Quality Gates
 
-| File Path         |  Action  | Line Count | Purpose & Description of Changes |
-| :---------------- | :------: | :--------: | :------------------------------- |
-| `src/modules/...` | Created  |  [X] LOC   | [Description]                    |
-| `src/modules/...` | Modified |  [X] LOC   | [Description]                    |
-| `docs/...`        | Updated  | [X] lines  | [Description]                    |
+Summary of automated quality gate execution against the modified working tree (real executed results only):
 
----
+| Quality Gate             | Tool / Command      |     Result      | Exact Execution Details                                              |
+| :----------------------- | :------------------ | :-------------: | :------------------------------------------------------------------- |
+| **File Size Governance** | `pnpm check-size`   | `[PASS / FAIL]` | Max LOC: [X] lines in [file.ts]; 0 violations > 250 LOC              |
+| **Code Linting**         | `pnpm lint`         | `[PASS / FAIL]` | Zero ESLint warnings/errors; module boundaries verified              |
+| **Strict Type Checking** | `pnpm typecheck`    | `[PASS / FAIL]` | `tsc --noEmit` clean exit; zero type errors                          |
+| **Code Formatting**      | `pnpm format:check` | `[PASS / FAIL]` | 100% compliant with Prettier config                                  |
+| **Automated Tests**      | `pnpm test`         | `[PASS / FAIL]` | [X]/[X] tests passing across [Y] test suites against live PostgreSQL |
+| **Documentation Links**  | `pnpm lint:links`   | `[PASS / FAIL]` | All markdown links and anchors validated (0 broken)                  |
 
-## 6. Blockers, Obstacles & Incomplete Items
+### 6. Independent Review Result
 
-- **Active Blockers:** [List any blocking issues, missing permissions, or pending ADRs]
-- **Unfinished Work:** [List partially completed files or pending test cases]
-- **Decisions Requiring Human Approval:** [Explicitly list any human checkpoints]
+- **Independent Reviewer Role:** Role 10 (Independent Code & Plan Reviewer Agent)
+- **Context Status:** Clean context window; adversarial review conducted.
+- **Review Verdict:** `[APPROVE / REJECT / CONDITIONAL]`
+- **Audit Reference:** `[Link to review report or PR comment]`
 
----
+### 7. Remaining Work, Blockers & Unresolved Decisions
 
-## 7. Domain Invariants, Architectural Rules & Active Constraints
+- **Remaining Work in Task:** `[None (Complete) | Specific unfinished items]`
+- **Active Blockers & Dependencies:** `[List blockers or external human dependencies]`
+- **Preserved Unresolved Decisions:** `[e.g. Supavisor vs Hyperdrive neutral status]`
 
-Key invariants that the incoming agent must strictly respect:
+### 8. Documentation Updates & Project-State Reconciliation
 
-1. **Source File Size Limit:** Maximum 250 LOC per source file (`scripts/check-file-sizes.js`).
-2. **Encapsulation:** External modules may only import from `@/modules/<module-name>`.
-3. **Multi-Tenancy:** Every database query must be scoped by `organization_id` using `runInTenantTransaction`.
-4. **Deterministic Math:** Financial calculations must execute on the backend.
-5. **No Direct Commits:** All changes must be developed on branches and merged via PR.
+- **`IMPLEMENTATION_STATE.md` Updated:** `[YES / NO]` — All 9 sections reconciled with latest counts and status.
+- **`MASTER_DEVELOPMENT_PLAN.md` Updated:** `[YES / NO / N/A]` — Registry updated if progress/plans changed.
+- **`HUMAN_AUTHORIZATION_REGISTER.md` Updated:** `[YES / NO / N/A]` — Recorded if authorization event occurred.
+- **Phase Execution Plan Updated:** `[YES / NO / N/A]` — Checklist and status updated in governing phase plan.
 
----
+### 9. Next Action & Human Authorization Requirement
 
-## 8. Immediate Actionable Next Steps
-
-Prioritized sequential instructions for the incoming agent:
-
-1. **Next Step 1:** [Specific action, e.g. run test suite to verify baseline]
-2. **Next Step 2:** [Specific action, e.g. implement Step 4.2 application service]
-3. **Next Step 3:** [Specific action, e.g. submit for Independent Reviewer Gate]
+- **Immediate Recommended Next Action:** `[Specific description of next step]`
+- **Human Authorization Requirement:** `[REQUIRES HUMAN AUTHORIZATION | ALREADY AUTHORIZED UNDER AUTH-XXXX]`
 
 ---
 
-## 9. Critical Warnings, Traps & Anti-patterns to Avoid
+## Part C: Sign-off & Handoff Metadata
 
-- **Anti-Pattern 1:** [e.g. Do not attempt to import from internal database repositories of other modules]
-- **Anti-Pattern 2:** [e.g. Do not wrap pg.Client in PoolClient without awaiting asynchronous cleanup]
-- **Anti-Pattern 3:** [e.g. Do not assume previous conversation logs reflect the actual disk state]
-
----
-
-## 10. Verification Hash & Sign-off
-
-- **Session Completed By:** [Agent Name / Contributor]
-- **Sign-off Date:** [YYYY-MM-DD]
-- **Handoff Status:** Ready for Next Agent / Reviewer Gate
+- **Outgoing Agent / Contributor:** `[e.g. Antigravity AI / Backend Application Agent]`
+- **Incoming Agent / Contributor:** `[e.g. Independent Reviewer Agent / Human Lead]`
+- **Handoff Timestamp:** `[YYYY-MM-DDTHH:MM:SSZ]`
+- **Task Lifecycle State:** `[AWAITING HUMAN ACCEPTANCE | VERIFIED | CLOSED]`

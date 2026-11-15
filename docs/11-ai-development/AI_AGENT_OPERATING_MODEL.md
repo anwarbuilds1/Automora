@@ -65,17 +65,29 @@ Human contributors act as the executive leadership and ultimate authority over A
 
 Antigravity serves as the primary implementation coordinator across the repository. Responsibilities:
 
-- **Task Decomposition:** Translating high-level human directives into structured, step-by-step execution plans using `docs/11-ai-development/templates/`.
-- **Specialized Agent Orchestration:** Delegating focused tasks to specialized agent profiles.
-- **Governance Enforcement:** Enforcing the 250 LOC limit, module boundaries, RLS policies, and PR rules.
-- **Status Accounting:** Maintaining `IMPLEMENTATION_STATE.md` and keeping documentation synchronized with code.
-- **Gatekeeping:** Ensuring no code is merged without passing automated quality gates and an Independent Reviewer Gate.
+- **Mandatory Pre-Task State Grounding:** Read `IMPLEMENTATION_STATE.md` first before decomposing tasks, assigning work, or evaluating progress.
+- **Task Decomposition & Authorization Verification:** Translating high-level human directives into structured, step-by-step execution plans using `docs/11-ai-development/templates/`; verifying active human authorization in `HUMAN_AUTHORIZATION_REGISTER.md`.
+- **Specialized Agent Orchestration & Evidence Collection:** Delegating focused tasks to specialized agent profiles; collecting verified diffs, actual test metrics, and failure modes.
+- **Governance Enforcement:** Enforcing the 250 LOC limit, module boundaries, RLS policies, linting rules, link integrity, and PR rules.
+- **Canonical State Synchronization:** Solely responsible for updating [IMPLEMENTATION_STATE.md](IMPLEMENTATION_STATE.md) after every task. **A task cannot be declared CLOSED until project-state reconciliation is complete.**
+- **Gatekeeping:** Ensuring no code is merged without passing all 6 automated quality gates and the Independent Reviewer Gate.
 
 ---
 
 ## 3. The 10 Specialized AI Agent Roles
 
-To prevent hallucination, cognitive overload, and cross-cutting defects, AI implementation tasks are divided among 10 specialized agent roles:
+To prevent hallucination, cognitive overload, and cross-cutting defects, AI implementation tasks are divided among 10 specialized agent roles.
+
+### 3.1 Universal Operational Rules for All Specialized Agent Roles
+
+Every specialized AI agent role (Roles 1 through 10) MUST adhere to these mandatory operating invariants:
+
+1. **Mandatory State Reading Before Work:** Every agent MUST read [IMPLEMENTATION_STATE.md](IMPLEMENTATION_STATE.md) first before reading code to plan edits, authoring plans, or modifying files.
+2. **Grounding in Repository Reality:** Ground strictly in actual disk files and Git status; never rely on conversation memory or assumed state.
+3. **Strict Authorization Adherence:** Confirm that the assigned scope is permitted by an active `AUTH` entry in [HUMAN_AUTHORIZATION_REGISTER.md](HUMAN_AUTHORIZATION_REGISTER.md). If authorization is absent or ambiguous, halt and report immediately.
+4. **Encapsulation & Size Limits:** Respect the 250 LOC ceiling per source file and module boundaries (`@/modules/<name>`).
+5. **Reporting to Implementation Coordinator:** Report all created/modified files, diff summaries, actual test execution metrics, and limitations back to Antigravity using [AGENT_HANDOFF_TEMPLATE.md](templates/AGENT_HANDOFF_TEMPLATE.md).
+6. **Zero Self-Closure:** Specialized agents cannot mark tasks `CLOSED`. Antigravity remains strictly responsible for final project-state reconciliation.
 
 ### Role 1: System Architect & ADR Author Agent
 
@@ -183,9 +195,10 @@ To prevent hallucination, cognitive overload, and cross-cutting defects, AI impl
 
 When work is transferred between agents or between sessions:
 
-1. **Mandatory Template:** The outgoing agent must author an agent handoff summary using `docs/11-ai-development/templates/AGENT_HANDOFF_TEMPLATE.md`.
-2. **Quality Gate Baseline:** Every handoff must report the exact execution state of `pnpm check-size`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm lint:links`.
+1. **Mandatory Template:** The outgoing agent must author an agent handoff summary using [AGENT_HANDOFF_TEMPLATE.md](templates/AGENT_HANDOFF_TEMPLATE.md) containing explicit Before-Work baseline and After-Work reconciliation sections.
+2. **Quality Gate Baseline:** Every handoff must report the exact execution state of `pnpm check-size`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm lint:links`, and `pnpm test`.
 3. **No Unrecorded State:** Any temporary scratch files or intermediate findings must be committed to the repository or documented in the handoff note.
+4. **State Reconciliation Requirement:** A task transfer cannot claim completion without updating [IMPLEMENTATION_STATE.md](IMPLEMENTATION_STATE.md) with verified counts and Git references.
 
 ---
 
