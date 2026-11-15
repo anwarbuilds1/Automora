@@ -55,7 +55,7 @@ CREATE POLICY memberships_tenant_isolation ON organization_memberships
 
 ### Critical RLS Invariants Verified by Automated Integration Tests
 
-In `src/modules/organization/__tests__/tenant-isolation.test.ts`, the following 8 isolation proofs are verified against a live PostgreSQL 18.6 instance:
+In `src/modules/organization/__tests__/tenant-isolation.test.ts`, the following 8 isolation proofs are verified against PostgreSQL (tested against PostgreSQL 16 in CI and PostgreSQL 18.6 in local development):
 
 1. **Read Isolation:** Tenant A cannot read Tenant B records (returns 0 rows).
 2. **Update Isolation:** Tenant A cannot update Tenant B records (`rowCount = 0`).
@@ -65,3 +65,11 @@ In `src/modules/organization/__tests__/tenant-isolation.test.ts`, the following 
 6. **Connection Pool Reuse Safety:** `runInTenantTransaction` executes `RESET ALL` in its `finally` block before releasing clients back to the pool. A reused connection retains zero residual session state.
 7. **Membership Enforcement:** `TenantContextMiddleware` checks `organization_memberships` for an `ACTIVE` status before permitting requests. Unauthorized users receive `HTTP 403 Forbidden`.
 8. **Owner Non-Bypass (`FORCE ROW LEVEL SECURITY`):** Verified via `pg_class.relforcerowsecurity = true` that even the `automora_app` application role is subject to RLS policies.
+
+---
+
+## 4. Production Supabase Verification Requirement
+
+> [!CAUTION]
+> Local PostgreSQL integration tests prove database kernel policy semantics on a direct connection, but do **NOT** prove that Supabase production edge routing, connection poolers (Supavisor / Hyperdrive), and default managed roles will maintain tenant isolation in production.  
+> Prior to production deployment, the deployment-specific verification protocol documented in [SUPABASE_RLS_VERIFICATION_PLAN.md](../08-security/SUPABASE_RLS_VERIFICATION_PLAN.md) must be executed against a live Supabase staging cluster.
