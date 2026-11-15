@@ -20,17 +20,17 @@ Automora is an enterprise-grade platform developed collaboratively by human soft
 
 ### 2.1 Prerequisites
 
-- Node.js `20.x` LTS
-- pnpm `12.x`
-- PostgreSQL `16.x`
-- Docker & Docker Compose (optional for local database container)
+- Node.js `>= 20.20.0` LTS
+- pnpm `>= 12.0.0`
+- PostgreSQL `16.x` (or Docker for local container)
+- Git `>= 2.40.0`
 
 ### 2.2 Getting Started
 
 ```bash
 # Clone the repository
-git clone https://github.com/automora/automora.git
-cd automora
+git clone https://github.com/anwarbuilds1/Automora.git
+cd Automora
 
 # Install dependencies deterministically
 pnpm install
@@ -42,69 +42,42 @@ pnpm format:check
 # Run file size governance check
 pnpm check-size
 
-# Run test suite
+# Run markdown link validation
+pnpm lint:links
+
+# Run test suite against PostgreSQL
 pnpm test
 ```
 
 ---
 
-## 3. Git Branching & Workflow
+## 3. Mandatory Pull Request & Branching Policy
 
-We follow a disciplined branch strategy:
+All contributions targeting `main` must follow this workflow:
 
-- `main`: Protected production-ready branch. Direct pushes are prohibited.
-- `develop`: Integration branch for pre-release validation.
-- `feature/<module>-<description>`: New functional capabilities (e.g., `feature/crm-lead-capture`).
-- `fix/<module>-<description>`: Bug fixes (e.g., `fix/quotation-tax-calc`).
-- `refactor/<module>-<description>`: Code restructuring with zero behavioral changes.
-- `docs/<description>`: Pure documentation updates.
-
----
-
-## 4. Conventional Commits Standard
-
-All commits must follow the [Conventional Commits](https://www.conventionalcommits.org/) specification:
-
-```text
-<type>(<scope>): <subject>
-
-[optional body]
-
-[optional footer(s)]
-```
-
-### 4.1 Permitted Types
-
-- `feat`: New user-facing or platform capability.
-- `fix`: Bug fix.
-- `refactor`: Code restructuring without bug fixes or feature additions.
-- `docs`: Documentation updates only.
-- `test`: Adding or correcting tests.
-- `perf`: Performance optimizations.
-- `chore`: Build scripts, dependencies, tooling updates.
-- `ci`: CI/CD workflow modifications.
-
-### 4.2 Standard Scopes
-
-- `crm`, `enquiries`, `quotations`, `approvals`, `bom`, `orders`, `projects`, `auth`, `database`, `api`, `devops`, `governance`.
-
-### 4.3 Examples
-
-```text
-feat(quotations): implement margin threshold approval trigger
-fix(crm): resolve duplicate customer account creation
-docs(architecture): document quotation revision state machine
-test(approvals): add test for multi-level approval escalation
-```
-
----
-
-## 5. Pull Request Guidelines
-
-Before opening a Pull Request:
-
-1. Ensure your branch is rebased on the latest `main` (or `develop`).
-2. Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm check-size`.
-3. Complete the [Pull Request Template](.github/pull_request_template.md).
-4. Update `CHANGELOG.md` under the `[Unreleased]` section.
-5. Ensure your PR addresses a single logical concern. Do not bundle unrelated changes.
+1. **No Direct Development Commits to `main`:** Direct pushes to `main` are strictly prohibited.
+2. **Descriptive Branch Naming:** All work must occur on a dedicated branch using the convention:
+   - `feat/<description>`: New platform capability or domain feature
+   - `fix/<description>`: Defect fix or bug remediation
+   - `refactor/<description>`: Code restructuring with zero functional changes
+   - `docs/<description>`: Documentation additions or updates
+   - `test/<description>`: Test suite expansion or test fixes
+   - `chore/<description>`: Build, dependency, or configuration updates
+3. **Conventional PR Title Convention:**
+   - Format: `<type>(<scope>): <short imperative description>`
+   - Supported types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `ci`, `build`, `security`.
+   - Examples:
+     - `feat(approvals): introduce approval policy foundation`
+     - `fix(quotation): prevent modification of submitted revisions`
+     - `docs(architecture): document Cloudflare deployment`
+     - `test(tenancy): verify cross-tenant isolation`
+   - Generic titles (`Updates`, `Bug fixes`, `Changes`, `Final changes`, `Miscellaneous`) are strictly rejected.
+4. **Mandatory PR Description Template:** Every PR must fill out all 11 sections in [.github/pull_request_template.md](.github/pull_request_template.md).
+5. **Merge Requirements:** A PR is not ready for merge while any CI quality gate is failing:
+   - `pnpm format:check`
+   - `pnpm check-size`
+   - `pnpm lint`
+   - `pnpm typecheck`
+   - `pnpm test`
+   - `pnpm lint:links`
+   - `pnpm audit`

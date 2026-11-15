@@ -1,68 +1,85 @@
 ## Pull Request Description
 
-### Summary
+### 1. Summary
 
-<!-- Provide a concise 1-3 sentence summary of what this PR does and why it was created. -->
+<!-- What changed? Describe the actual changes clearly and concisely. -->
 
-### Related Issue / Task
+### 2. Motivation
 
-- Closes #<!-- issue number -->
-- Related to: <!-- task/ADR reference -->
+<!-- Why was this change necessary? What business problem or technical requirement does it solve? -->
 
----
+### 3. Scope of Changes
 
-## Type of Change
+<!-- List affected modules, files, services, and architectural areas. -->
 
-- [ ] `feat`: New user-facing or platform capability
-- [ ] `fix`: Bug fix
-- [ ] `refactor`: Code restructuring without behavioral change
-- [ ] `docs`: Documentation updates only
-- [ ] `test`: New or updated tests
-- [ ] `perf`: Performance optimization
-- [ ] `chore`: Tooling, dependencies, or configuration updates
-- [ ] `ci`: CI/CD pipeline modification
+- **Affected Modules:** <!-- e.g. src/modules/quotations, src/modules/organization -->
+- **Key Files Modified:** <!-- e.g. quotation-service.ts, quotation-repository.ts -->
+- **Architectural Scope:** <!-- e.g. Domain logic, API controllers, Database schema, DevOps -->
 
----
+### 4. Implementation Details
 
-## Architectural & Governance Verification
+<!-- Explain important technical decisions, algorithms, design patterns, and runtime behavior. -->
 
-### Module Boundaries
+### 5. Database Changes
 
-- [ ] Changes respect module encapsulation. No deep imports into `@/modules/*/internal/*`.
-- [ ] Module public APIs updated under `@/modules/<name>/index.ts` if interfaces changed.
-- [ ] No circular dependencies introduced.
+<!-- When applicable, describe the items below. If no database changes, state "None". -->
 
-### File Size & Complexity (250 LOC Policy)
+- **Migrations:** <!-- New or modified SQL migrations (e.g. 011_approval_engine.sql) -->
+- **Schema & Constraints:** <!-- Tables, columns, foreign keys, CHECK constraints -->
+- **Indexes:** <!-- Performance or unique indexes added -->
+- **RLS Policies:** <!-- Row-Level Security tenant isolation policies -->
+- **Data Compatibility & Backfill:** <!-- Backward compatibility notes -->
+- **Migration & Rollback Strategy:** <!-- Verified rollback instructions -->
 
-- [ ] All new or modified source files strictly remain under **250 lines of code**.
-- [ ] Verified via `pnpm check-size`.
+### 6. Testing and Verification
 
-### Multi-Tenancy & Security
+<!-- List the exact commands executed and actual results. Never claim tests passed if they were not executed. -->
 
-- [ ] All database queries filter by `organization_id` or leverage RLS.
-- [ ] No hardcoded secrets, tokens, or credentials committed.
-- [ ] Sensitive quotation pricing, customer data, and margins are safeguarded.
+- `pnpm format:check` - <!-- Result: PASS / FAIL -->
+- `pnpm check-size` - <!-- Result: PASS (all <= 250 LOC) -->
+- `pnpm lint` - <!-- Result: PASS (0 errors, 0 warnings) -->
+- `pnpm typecheck` - <!-- Result: PASS (tsc clean) -->
+- `pnpm test` - <!-- Result: PASS (X test files, Y tests passing against PostgreSQL) -->
+- `pnpm lint:links` - <!-- Result: PASS (all markdown links valid) -->
 
-### Testing & Verification
+### 7. Security Considerations
 
-- [ ] Unit tests added or updated for new business rules.
-- [ ] Integration tests verify repository and database interactions.
-- [ ] `pnpm test` passes cleanly.
-- [ ] `pnpm typecheck` passes with zero TypeScript errors.
-- [ ] `pnpm lint` and `pnpm format:check` pass.
+<!-- Describe relevant security mechanisms evaluated for this change: -->
 
----
+- **Authentication & Authorization:** <!-- How actor identity and permissions are asserted -->
+- **RBAC:** <!-- Required roles/permissions -->
+- **Tenant Isolation:** <!-- Verification that organization_id scoping and RLS are enforced -->
+- **Input Validation:** <!-- Zod schemas and sanitization applied -->
+- **Secret Management:** <!-- Affirm that zero secrets, keys, or credentials are committed -->
+- **Data Exposure Risks:** <!-- Redaction of sensitive pricing, margins, or personal data -->
 
-## Documentation Synchronization
+### 8. Risks and Limitations
 
-- [ ] Architecture / ADR docs updated if design choices were made or revised.
-- [ ] API documentation updated under `docs/06-api/` if endpoints changed.
-- [ ] Database schema documentation updated under `docs/05-database/` if migrations added.
-- [ ] `docs/11-ai-development/IMPLEMENTATION_STATE.md` updated with progress.
-- [ ] `CHANGELOG.md` updated under `[Unreleased]`.
+<!-- Document known risks, edge cases, trade-offs, performance implications, and incomplete or deferred work. -->
 
----
+### 9. Screenshots / Recordings
 
-## Screenshots / Evidence (if applicable)
+<!-- Required when a PR changes frontend UI or user-visible behavior. Otherwise write "N/A - backend/documentation only". -->
 
-<!-- Add UI screenshots, CLI execution outputs, or test summaries. -->
+### 10. Related Work
+
+<!-- Link relevant issues, tasks, ADRs, and implementation-plan steps. -->
+
+- **Related Issue(s):** <!-- e.g. #123 -->
+- **ADR Reference:** <!-- e.g. ADR-0010 -->
+- **Implementation State Reference:** <!-- e.g. Phase 4 Step 2A.1 -->
+
+### 11. Reviewer Checklist
+
+- [ ] PR title follows the naming convention (`<type>(<scope>): <short imperative description>`).
+- [ ] Description explains what changed and why.
+- [ ] Scope is clearly documented.
+- [ ] No unrelated changes are included.
+- [ ] Tests have been executed and results reported.
+- [ ] Typecheck, lint and formatting pass.
+- [ ] Database changes have migration and recovery plans, where applicable.
+- [ ] Security and tenant isolation have been considered.
+- [ ] Documentation has been updated.
+- [ ] No secrets, credentials or environment files are included.
+- [ ] No implementation step was skipped.
+- [ ] All review feedback has been addressed.
