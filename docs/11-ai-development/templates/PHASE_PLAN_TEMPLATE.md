@@ -12,7 +12,7 @@
 
 - **Phase ID:** `PROD-PHASE-[XX]` _(Mandatory format: `PROD-PHASE-XX`. Distinct from Task ID namespace `PROD-XXX`)_
 - **Phase Title:** [e.g. Approval Policy Engine & Multi-Tier Matrix]
-- **Lifecycle Status:** `[PROPOSED | UNDER REVIEW | APPROVED | IN PROGRESS | IMPLEMENTED | VERIFIED | ACCEPTED | BLOCKED | DEFERRED | REJECTED | CANCELLED]`
+- **Lifecycle Status:** `[PROPOSED | APPROVED | AUTHORIZED | IN PROGRESS | IMPLEMENTED | VERIFIED | CLOSED | BLOCKED | DEFERRED | FROZEN | AWAITING HUMAN ACCEPTANCE]`
 - **Primary AI Coordinator:** Antigravity AI
 - **Assigned Human Owner / Lead:** [Name / Role]
 - **Target Platform Milestone:** [e.g. v0.4.0-alpha]

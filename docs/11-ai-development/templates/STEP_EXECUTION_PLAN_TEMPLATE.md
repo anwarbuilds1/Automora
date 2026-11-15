@@ -13,7 +13,7 @@
 - **Task ID:** `[PROD-XXX.Y | INFRA-XXX.Y | ARCH-XXX | SEC-XXX | GOV-XXX]` _(Stable Task ID from the 7 identifier namespaces, distinct from Parent Phase ID)_
 - **Parent Phase ID:** `PROD-PHASE-[XX]` _(Governing Parent Phase)_
 - **Step Title:** [e.g. Approval Matrix Service & Repository Implementation]
-- **Lifecycle Status:** `[PROPOSED | UNDER REVIEW | APPROVED | IN PROGRESS | IMPLEMENTED | VERIFIED | ACCEPTED | BLOCKED | DEFERRED | REJECTED | CANCELLED]`
+- **Lifecycle Status:** `[PROPOSED | APPROVED | AUTHORIZED | IN PROGRESS | IMPLEMENTED | VERIFIED | CLOSED | BLOCKED | DEFERRED | FROZEN | AWAITING HUMAN ACCEPTANCE]`
 - **Author / Agent:** [e.g. Backend Application Agent]
 - **Assigned Agent Role:** [e.g. Backend Application & Service Agent]
 - **Designated Independent Reviewer:** [e.g. Independent Code & Plan Reviewer Agent]

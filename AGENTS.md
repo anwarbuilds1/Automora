@@ -44,8 +44,8 @@ flowchart TD
 
 Every AI coding agent operating in this repository MUST strictly follow these 15 non-negotiable instructions:
 
-1. **Grounding in Repository Reality:** Inspect disk files directly using read tools. Never rely on chat memory, assumed state, or previous conversation turns.
-2. **Canonical Status Lifecycle Compliance:** Every phase, step, and milestone MUST use the 11 canonical statuses: `PROPOSED`, `UNDER REVIEW`, `APPROVED`, `IN PROGRESS`, `IMPLEMENTED`, `VERIFIED`, `ACCEPTED`, `BLOCKED`, `DEFERRED`, `REJECTED`, `CANCELLED`. Never invent unapproved status labels.
+1. **Grounding in Repository Reality & Mandatory State Reading:** Inspect disk files directly using read tools. Read `docs/11-ai-development/IMPLEMENTATION_STATE.md` first before starting any task to ground in the repository baseline. Never rely on chat memory, assumed state, or previous conversation turns.
+2. **Canonical Status Lifecycle Compliance:** Every phase, step, and milestone MUST use the 11 canonical statuses: `PROPOSED`, `APPROVED`, `AUTHORIZED`, `IN PROGRESS`, `IMPLEMENTED`, `VERIFIED`, `CLOSED`, `BLOCKED`, `DEFERRED`, `FROZEN`, `AWAITING HUMAN ACCEPTANCE`. Never invent unapproved status labels. Do not collapse approval, authorization, implementation, verification, and closure into one status.
 3. **Distinct Workstream Identification:** Never conflate product phases with infrastructure workstreams. Use `PROD-PHASE-04` for Approval Policy Engine and `INFRA-WORKERS-01` (`.1` / `.2`) for the Cloudflare Workers spike.
 4. **Strict 250 LOC Ceiling:** No source file in `src/` or `scripts/` may exceed 250 lines of code. Enforced automatically by `pnpm check-size`. Refactor into cohesive sub-services or helpers before exceeding this threshold.
 5. **Strict Module Boundary Encapsulation:** Modules live under `src/modules/<name>/`. External modules may ONLY import from `@/modules/<name>`. Deep internal imports are prohibited and rejected by ESLint.
@@ -84,39 +84,40 @@ Automora is developed using the [AI-Agent Operating Model](docs/11-ai-developmen
 
 ## 5. Mandatory Start-of-Task and End-of-Task Protocol
 
-### Before Starting Every Task (The 11 Pre-Flight Checks)
+### Before Starting Every Task (The 9 Mandatory Before-Work Checks)
 
-Antigravity and assigned AI agents MUST execute this sequence before modifying any code:
+Antigravity and assigned AI agents MUST execute this exact sequence before modifying any code or planning edits:
 
-1. **Inspect Git Status:** Confirm clean working tree and active branch (`git status`).
-2. **Read Master Plan:** Consult [MASTER_DEVELOPMENT_PLAN.md](docs/11-ai-development/MASTER_DEVELOPMENT_PLAN.md) for overarching context and active priorities.
-3. **Read Implementation State:** Inspect [IMPLEMENTATION_STATE.md](docs/11-ai-development/IMPLEMENTATION_STATE.md) for current repository baseline.
-4. **Locate Task ID:** Verify a stable Task ID (`PROD-XXX`, `INFRA-XXX`, `ARCH-XXX`, `SEC-XXX`, `GOV-XXX`) exists in the registry.
-5. **Read Phase Plan:** Inspect the governing phase plan registered in [PHASE_PLAN_REGISTER.md](docs/11-ai-development/PHASE_PLAN_REGISTER.md).
-6. **Read Step Execution Plan:** Inspect or author the specific step execution plan (`STEP_EXECUTION_PLAN_TEMPLATE.md`).
-7. **Read Governing ADRs:** Review all relevant ADRs in `docs/10-decisions/adr/`.
-8. **Confirm Task Authorization:** Assert that the task has been formally authorized by a human lead.
-9. **Identify Permitted vs Prohibited Files:** Enforce boundaries; strictly forbid edits to unapproved modules.
-10. **Confirm Dependencies & Invariants:** Verify preceding steps are `VERIFIED` and quality gates green.
-11. **Assert Zero Conflicting Active Tasks:** Verify no other task is modifying the same module or contracts.
+1. **Read `IMPLEMENTATION_STATE.md` First:** Ground in [IMPLEMENTATION_STATE.md](docs/11-ai-development/IMPLEMENTATION_STATE.md) as the repository's sole canonical live project-status document.
+2. **Read `AGENTS.md` and `DEVELOPMENT_PROTOCOL.md`:** Review governance rules, the 15 mandatory instructions, quality gates, and operating protocols.
+3. **Read Relevant Master Plan & Phase Execution Plan:** Consult [MASTER_DEVELOPMENT_PLAN.md](docs/11-ai-development/MASTER_DEVELOPMENT_PLAN.md) and the governing phase plan registered in [PHASE_PLAN_REGISTER.md](docs/11-ai-development/PHASE_PLAN_REGISTER.md).
+4. **Read Governing ADRs & Technical Docs:** Review binding ADRs in `docs/10-decisions/adr/` and relevant domain specifications.
+5. **Inspect Repository & Git Working Tree:** Confirm clean working tree and active branch (`git status`). Direct work on `main` is strictly prohibited.
+6. **Identify Task ID & Authorized Scope:** Verify a stable Task ID (`PROD-XXX`, `INFRA-XXX`, `ARCH-XXX`, `SEC-XXX`, `GOV-XXX`, `DISC-XXX`) exists in the registry.
+7. **Confirm Permitted Human Authorization:** Verify in [HUMAN_AUTHORIZATION_REGISTER.md](docs/11-ai-development/HUMAN_AUTHORIZATION_REGISTER.md) that an explicit, active `AUTH` entry permits the requested work. An agent MUST NOT start implementation if authorization is absent, ambiguous, or conflicts with an existing restriction.
+8. **Identify Dependencies, Frozen Tasks & Existing Modifications:** Verify preceding steps are `VERIFIED`/`CLOSED`, confirm no target task or dependency is marked `FROZEN`, and confirm existing working-tree modifications will not be overwritten.
+9. **Report Any Contradiction Before Proceeding:** If any discrepancy exists between repository reality, Git state, and planning documentation, report and resolve the contradiction before modifying code or plans.
 
-### After Completing Every Task (The 13 Post-Flight Checks)
+### After Completing Every Task (The 11 Mandatory After-Work Checks)
 
 Antigravity MUST execute this sequence before declaring a task finished:
 
-1. **Inspect Complete Diff:** Review `git diff` to confirm only authorized files were modified.
-2. **Run Quality Gates:** Execute `pnpm check-size`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`.
-3. **Run Automated Tests:** Execute `pnpm test` against live PostgreSQL.
-4. **Validate Documentation Links:** Execute `pnpm lint:links` (zero broken links permitted).
-5. **Record Test Results & Evidence:** Log exact counts of passed tests and test files.
-6. **Record Limitations & Failure Modes:** Document any edge cases or environment constraints.
-7. **Obtain Independent Review:** Submit for review by the Independent Reviewer Agent (fresh context).
-8. **Update Step Execution Plan:** Mark step as `VERIFIED` with evidence links.
-9. **Update Phase Plan:** Update status in governing phase plan under `docs/11-ai-development/phases/`.
-10. **Update Master Plan:** Update `MASTER_DEVELOPMENT_PLAN.md` if roadmap, scope, or milestone affected.
-11. **Update Implementation State:** Reconcile [IMPLEMENTATION_STATE.md](docs/11-ai-development/IMPLEMENTATION_STATE.md).
-12. **Author Agent Handoff / PR Description:** Use `AGENT_HANDOFF_TEMPLATE.md` or PR template.
-13. **Stop at Authorization Boundary:** Halt and await explicit human acceptance (`ACCEPTED`).
+1. **Inspect Actual File Changes:** Review `git diff` and `git status` to confirm only authorized files within task scope were modified.
+2. **Verify Against Authorized Scope:** Confirm implementation strictly satisfies authorized scope without scope creep.
+3. **Run All Quality Gates:** Execute `pnpm check-size`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm lint:links`, and `pnpm test`.
+4. **Record Actual Test Results:** Log exact counts of passed tests, test suites, and execution environments (never expected or cached numbers).
+5. **Update `IMPLEMENTATION_STATE.md`:** Reconcile all 9 sections of [IMPLEMENTATION_STATE.md](docs/11-ai-development/IMPLEMENTATION_STATE.md).
+6. **Update `MASTER_DEVELOPMENT_PLAN.md`:** Update task registry entries and milestone projections when task progress or plans change.
+7. **Update `HUMAN_AUTHORIZATION_REGISTER.md`:** Record new authorization events, completions, or validity transitions.
+8. **Update Task Handoff & Phase Plans:** Update the governing phase plan under `docs/11-ai-development/phases/` and author an agent handoff using [AGENT_HANDOFF_TEMPLATE.md](docs/11-ai-development/templates/AGENT_HANDOFF_TEMPLATE.md).
+9. **Record Blockers, Deferred Items & Unresolved Decisions:** Explicitly document any unresolved edge cases, deferred features, or preserved neutral decisions.
+10. **Record Next Recommended Action & Authorization Requirement:** Clearly state the recommended subsequent action and identify whether it requires human authorization before execution.
+11. **Obtain Independent Review:** Submit for adversarial review by the Independent Reviewer Agent (Role 10) with a clean context window.
+
+> [!CAUTION]
+> **State Reconciliation Invariant:**  
+> **A task cannot be declared CLOSED until project-state reconciliation is complete.**  
+> If a task fails or is interrupted, the agent must update `IMPLEMENTATION_STATE.md` to reflect actual partial progress. Never leave previous status misleadingly marked as current.
 
 ---
 
@@ -137,17 +138,18 @@ A PR or task is NOT ready while any of the following quality gates fails:
 
 ## 7. Context Loading Cheat Sheet
 
-When starting a specific task, load context files in this sequence:
+When starting ANY task, load context files in this strict sequence:
 
-| Task Type                        | Files to Read                                                                                                                                                          |
-| :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Master Roadmap & Governance**  | `AGENTS.md` -> `docs/11-ai-development/MASTER_DEVELOPMENT_PLAN.md` -> `docs/11-ai-development/TASK_LIFECYCLE_AND_PLAN_MAINTENANCE.md`                                  |
-| **Multi-Contributor Operations** | `AGENTS.md` -> `docs/11-ai-development/MULTI_CONTRIBUTOR_COORDINATION.md` -> `docs/11-ai-development/PHASE_PLAN_REGISTER.md`                                           |
-| **New Feature / Module**         | `AGENTS.md` -> `docs/11-ai-development/PROJECT_CONTEXT.md` -> `docs/02-architecture/MODULE_BOUNDARIES.md` -> `docs/11-ai-development/templates/PHASE_PLAN_TEMPLATE.md` |
-| **Step Execution**               | `AGENTS.md` -> `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `docs/11-ai-development/templates/STEP_EXECUTION_PLAN_TEMPLATE.md`                                  |
-| **Quotation & Margin Engine**    | `AGENTS.md` -> `docs/04-workflows/QUOTATION_CALCULATION_SPEC.md` -> `docs/10-decisions/adr/ADR-0006-*.md`                                                              |
-| **Approval Matrix Engine**       | `AGENTS.md` -> `docs/11-ai-development/phases/PHASE_04_APPROVAL_POLICY_ENGINE_PLAN.md` -> `docs/audits/PHASE_4_FINAL_SECURITY_CONTRACT.md`                             |
-| **Database & Tenancy**           | `AGENTS.md` -> `docs/05-database/DATABASE_DESIGN.md` -> `docs/08-security/SUPABASE_RLS_VERIFICATION_PLAN.md`                                                           |
-| **API Endpoints & DTOs**         | `AGENTS.md` -> `docs/06-api/API_OVERVIEW.md` -> `docs/06-api/API_CONTRACTS.md`                                                                                         |
-| **Deployment & Workers Edge**    | `AGENTS.md` -> `docs/10-decisions/adr/ADR-0010-*.md` -> `docs/07-devops/DEPLOYMENT.md`                                                                                 |
-| **Session Handoff**              | `AGENTS.md` -> `docs/11-ai-development/templates/AGENT_HANDOFF_TEMPLATE.md`                                                                                            |
+| Task Type                        | Files to Read in Strict Order                                                                                                                                                                                              |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mandatory Universal Baseline** | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/11-ai-development/DEVELOPMENT_PROTOCOL.md`                                                                                                        |
+| **Master Roadmap & Governance**  | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/11-ai-development/MASTER_DEVELOPMENT_PLAN.md` -> `docs/11-ai-development/TASK_LIFECYCLE_AND_PLAN_MAINTENANCE.md`                                  |
+| **Multi-Contributor Operations** | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/11-ai-development/MULTI_CONTRIBUTOR_COORDINATION.md` -> `docs/11-ai-development/PHASE_PLAN_REGISTER.md`                                           |
+| **New Feature / Module**         | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/11-ai-development/PROJECT_CONTEXT.md` -> `docs/02-architecture/MODULE_BOUNDARIES.md` -> `docs/11-ai-development/templates/PHASE_PLAN_TEMPLATE.md` |
+| **Step Execution**               | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/11-ai-development/templates/STEP_EXECUTION_PLAN_TEMPLATE.md`                                                                                      |
+| **Quotation & Margin Engine**    | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/04-workflows/QUOTATION_CALCULATION_SPEC.md` -> `docs/10-decisions/adr/ADR-0006-*.md`                                                              |
+| **Approval Matrix Engine**       | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/11-ai-development/phases/PHASE_04_APPROVAL_POLICY_ENGINE_PLAN.md` -> `docs/audits/PHASE_4_FINAL_SECURITY_CONTRACT.md`                             |
+| **Database & Tenancy**           | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/05-database/DATABASE_DESIGN.md` -> `docs/08-security/SUPABASE_RLS_VERIFICATION_PLAN.md`                                                           |
+| **API Endpoints & DTOs**         | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/06-api/API_OVERVIEW.md` -> `docs/06-api/API_CONTRACTS.md`                                                                                         |
+| **Deployment & Workers Edge**    | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/10-decisions/adr/ADR-0010-*.md` -> `docs/07-devops/DEPLOYMENT.md`                                                                                 |
+| **Session Handoff**              | `docs/11-ai-development/IMPLEMENTATION_STATE.md` -> `AGENTS.md` -> `docs/11-ai-development/templates/AGENT_HANDOFF_TEMPLATE.md`                                                                                            |
